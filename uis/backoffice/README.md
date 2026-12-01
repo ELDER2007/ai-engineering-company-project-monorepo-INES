@@ -135,6 +135,14 @@ it is never reported as a failed sign-up.
   `reporting.weekly_office_program_performance`) and `GET /reporting/pipeline-runs/latest`, any logged-in user.
   The calls are in `src/lib/reporting.ts`, where the four KPIs are defined; the page is `src/views/BusinessPerformancePage.tsx`.
 
+- `/knowledge` — **Base de conocimiento**, the assistant of the sales team (RAG): a salesperson writes a question, sends it (button or Ctrl + Enter) and reads
+  the answer of `POST /knowledge/query`, any logged-in user. The call is in `src/lib/knowledge.ts`, the screen in `src/views/KnowledgePage.tsx`.
+  - **Waiting, error and answer are told apart.** A failure is a red box, "No se ha obtenido ninguna respuesta", with a plain reason and "Reintentar"; never an
+    empty answer. A `200` without a non-empty text is an error too, and after 60 seconds the screen stops waiting. A new question removes the previous answer.
+  - The answer is shown as **text, never HTML**, with a note to check prices, deadlines and conditions before telling them.
+  - **Light and dark:** the rest of the backoffice is dark only, so this page has its own switch ("Modo claro" / "Modo oscuro"): it starts with the preference
+    of the system and remembers the choice. **The side menu stays dark.** Tailwind uses `darkMode: "class"`.
+
 The calls to `/inventory/*` are all in `src/lib/inventory.ts` (no component calls `fetch`); the rules and texts
 (thresholds, validation, error messages) are in `src/lib/inventoryRules.ts`. Names follow the Hito 5 CONTEXT: "activo",
 "entrada de activos", "salida de activos", "asignación"/"consumo".
@@ -155,6 +163,9 @@ the app. `next.config.mjs` forwards it to `NEXT_PUBLIC_INVENTORY_API_URL` (from 
 
 The reporting API (`/reporting/*`) is reached as `/api/reporting/*` for the same reason: `/reporting` is also a page of the app.
 `next.config.mjs` forwards it to `API_PROXY_TARGET`.
+
+The knowledge base (`/knowledge/*`) is reached as `/api/knowledge/*`, also because `/knowledge` is a page of the app. **The proxy of Next cuts a call
+after 30 seconds** (its default): a slower answer of the model would show as a server error, before the 60 seconds of the screen. To be checked with the real model.
 
 ## Running locally
 

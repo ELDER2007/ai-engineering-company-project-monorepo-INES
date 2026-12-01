@@ -2,6 +2,37 @@
 
 # Progress — Nexova
 
+## Base de conocimiento (RAG) (2026-11-28, rama `feature/rag-knowledge-base`)
+
+Enunciado: [`Nexova-RAG.md`](../Nexova-RAG.md). La rama parte de `main`.
+
+- [x] Qdrant en `docker-compose.yml` (servicio `qdrant`, autorizado por el desarrollador) y conexión comprobada desde Python.
+- [x] `qdrant-client` añadido a `services/api` (`uv add`) y a `requirements.txt`; ejemplo de configuración en `services/api/.env.example`.
+- [x] Los cuatro documentos fuente en `docs/company-knowledge-base/`, copiados sin cambios de `4GeeksAcademy/ai-engineering-syllabus` (versión `5e8b3d79a736`). Con ellos el cortador se rehízo por unidades de sentido: 13 fragmentos (3, 3, 3 y 4), cargados en el Qdrant real con vectores falsos; pruebas en `tests/pipelines/test_rag_corpus.py`.
+- [ ] Modelos de 4Geeks: IDs de los dos modelos, URL base y clave (el código no necesita ninguna librería nueva para usarlos).
+- [x] Fase 1 en `data/process/rag.py`: preparar los documentos (chunking), guardar los vectores y `setup()` idempotente (IDs deterministas); pruebas en `tests/pipelines/test_rag_indexing.py`. Diseño (borrador): `docs/rag/rag-design.es.md`.
+- [x] `embed()` y la redacción: las dos llamadas escritas (API compatible con OpenAI, como la lección oficial de 4Geeks), con la clave protegida; `--list-models`; probadas contra un servidor falso (`tests/pipelines/test_rag_models.py`).
+- [ ] Probarlas con el acceso real de 4Geeks (URL, clave e IDs de los dos modelos).
+- [x] Fase 2 en `data/pipelines/rag.py`: `retrieve()`, `generate_answer()` y `query()` con la voz y las reglas del enunciado.
+- [ ] Calibrar el umbral mínimo de similitud (sin él `query()` se detiene).
+- [x] Fase 3: `POST /knowledge/query` (`services/api/knowledge/`), con sesión; responde solo `{answer}`. Pruebas en `services/api/tests/test_knowledge.py`. Hoy responde 503: faltan los modelos y el umbral.
+- [ ] Reconstruir la imagen Docker (`docker compose up -d --build api worker qdrant`): con la imagen anterior la API no arranca en esta rama.
+- [x] Batería completa tras la Fase 3 (2026-11-29, copia limpia sin `.env`): 2083 pasan, 7 fallos esperados ya declarados, 18 omitidas por necesitar un PostgreSQL desechable; ningún fallo.
+- [x] Fase 4: página `/knowledge` del backoffice (carga, error, respuesta; modo claro y oscuro en esa página). Pruebas: 1017 de Jest, tipos y `next build`; redirección comprobada con una API falsa.
+- [x] Fase 5: `tests/pipelines/test_rag.py` (pruebas de `retrieve()` y `query()`, Qdrant simulado) pasa con `python -m pytest tests/pipelines/test_rag.py` en el entorno de la API (64 pruebas; también en un entorno nuevo, sin `.env` y sin red). Las de preparación e indexado, en `test_rag_indexing.py`.
+- [x] Fase 5b, la herramienta: `data/pipelines/rag_eval.py` (valida el archivo de preguntas y mide Recall@3), pruebas en `tests/pipelines/test_rag_eval.py`.
+- [x] Fase 5b, el archivo: `data/eval/test-queries.json` con 12 preguntas (4 documentos, 4 objeciones, las 2 de ejemplo), escritas antes de elegir modelo.
+- [ ] Fase 5b: **medir Recall@3 (≥ 80 %)**. Bloqueado por el modelo de embeddings.
+- [x] Fase 6, estructura: `docs/rag/rag-design.md` y `.es.md` (proceso con diagrama y pasos, chunking, embeddings), comprobados contra el código por `tests/pipelines/test_rag_design_doc.py`. Nueva opción `python -m data.process.rag --stats`.
+- [ ] Fase 6, datos pendientes en el documento: IDs de los dos modelos, dimensión del vector, `min_score` y cómo se afinó, Recall@3.
+- [x] Revisión completa (2026-11-29): corregidos cuatro fallos (nota separada de su tabla al fragmentar; sin mensaje claro con Qdrant apagado, con un documento que no es UTF-8 o al no poder escribir el resultado de la evaluación). Creada `docs/company-knowledge-base/` con su explicación.
+- [x] Batería completa antes del Pull Request (2026-11-29, copia limpia sin `.env`, idéntica a los 51 archivos pendientes, un archivo de pruebas cada vez): 64 archivos, 2302 pruebas pasan, 7 fallos esperados ya declarados, 18 omitidas porque necesitan un PostgreSQL desechable; ningún fallo. Si cambia el código, hay que volver a pasarla.
+- [x] Commit profesional: `commits profesionales/10-add-a-sales-knowledge-base-with-rag.md` (falta anotar el número del Pull Request).
+- [ ] Al fusionar los PR de ventas habrá que unir `memory-bank/progress.md` y `techContext.md`.
+- [ ] Revisión visual de la página en un navegador.
+- [x] Copia del trabajo guardada en GitHub (2026-12-01): commit y push de la rama `feature/rag-knowledge-base`, sin Pull Request.
+- [ ] Pruebas finales con los modelos reales y Pull Request `feat: rag knowledge base`.
+
 _Última actualización: 2026-09-11 (scaffolding + landing page de `uis/website/`; dashboard shell de `uis/backoffice/`; esqueleto de `services/api/`; fix de `validate-context-alignment` para apps multi-componente; entrega en `feature/agent-memory-bank`)._
 
 ## Qué existe hoy
