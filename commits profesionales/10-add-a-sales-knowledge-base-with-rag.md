@@ -114,3 +114,5 @@ Known limits
 - In a browser the page has been seen in light and dark mode, with its error
   notice and with a real answer. The waiting state has not been seen
 - The proxy of Next gives up after 30 seconds; the slowest answer seen took 17
+
+Pull request: #43

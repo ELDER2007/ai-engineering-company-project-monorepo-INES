@@ -35,7 +35,8 @@ Enunciado: [`Nexova-RAG.md`](../Nexova-RAG.md). La rama parte de `main`.
 - [x] Tras los cambios de las instrucciones y del umbral (2026-12-02): 381 pruebas RAG, 24 del endpoint, 19 del programador y ruff, todo correcto. La batería completa no se repitió: fuera de eso no cambió nada.
 - [x] Cambios guardados en GitHub (2026-12-02): commit y push de la rama, sin Pull Request.
 - [x] Tras unir `main` (2026-12-02): `tests/pipelines/conftest.py` deja fuera 4 archivos de pruebas RAG solo en el entorno de ventas (sin `qdrant-client`), para que `uv run pytest tests/pipelines` siga funcionando: 303 pasan, 1 omitida; la prueba del CI, 12 pasan. En el entorno de la API: 381 RAG, 24 del endpoint, 19 del programador.
-- [ ] Pull Request `feat: rag knowledge base`.
+- [x] Pull Request `feat: rag knowledge base`: #43, hacia `main`.
+- [ ] Aprobación del tech lead y fusión (no fusionar antes).
 
 ## Evaluación formal del modelo de ventas (2026-11-27, rama `feature/regression-model-eval`)
 
