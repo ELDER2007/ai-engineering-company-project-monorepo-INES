@@ -9,7 +9,7 @@ This folder is for **evaluation and validation**: evaluation datasets, golden se
 
 ## Test questions of the knowledge base (Recall@3)
 
-**State: [`test-queries.json`](./test-queries.json) has 12 questions (the 4 documents, 4 objections, the 2 examples of the statement). Recall@3 is not measured yet:** the embedding model is missing. The questions were written from the documents **before** any model was chosen: they could not be tuned to improve the figure, and **they must not be changed to pass**.
+**State: [`test-queries.json`](./test-queries.json) has 12 questions (the 4 documents, 4 objections, the 2 examples of the statement). Recall@3, measured on 2026-12-02 with the 4Geeks embedding model: 100 %** (12 of 12, all in first place; target 80 %; [details](../../docs/rag/rag-design.md)). The questions were written from the documents **before** any model was chosen: they could not be tuned to improve the figure, and **they must not be changed to pass**.
 
 - **What it measures:** that in at least 80 % of the questions the correct fragment is among the first 3 results of the search.
 - **What the file must have:** 8 questions or more, all four documents covered and at least 2 real sales objections from `nexova-objection-handling.es.md`.

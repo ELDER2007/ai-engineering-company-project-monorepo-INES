@@ -188,10 +188,17 @@ def real_search(monkeypatch, folder):
     return asked
 
 
-def test_it_measures_with_retrieve_asking_for_three_and_without_a_threshold(tmp_path, folder, real_search):
+def test_it_measures_with_retrieve_asking_for_three_and_without_a_threshold(tmp_path, folder, real_search, monkeypatch):
+    monkeypatch.setattr(pipeline, "MIN_SCORE", None)  # no threshold anywhere: only the figure of the statement is measured
     report = rag_eval.measure(write(tmp_path, {"queries": good_queries()}), folder)
     assert report["hits"] == 8 and report["with_threshold"] is None
     assert real_search == [(3, -1.0)] * 8
+
+
+def test_with_the_threshold_of_the_code_it_measures_a_second_time(tmp_path, folder, real_search):
+    report = rag_eval.measure(write(tmp_path, {"queries": good_queries()}), folder)
+    assert report["with_threshold"]["min_score"] == pipeline.MIN_SCORE
+    assert real_search == [(3, -1.0)] * 8 + [(3, pipeline.MIN_SCORE)] * 8
 
 
 def test_the_whole_chain_setup_retrieve_and_measure_works_together(tmp_path, folder, monkeypatch):

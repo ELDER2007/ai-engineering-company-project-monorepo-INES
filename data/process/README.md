@@ -9,4 +9,4 @@ This folder contains **processed/intermediate data** and/or artifacts produced b
 
 ## Knowledge base (RAG): `rag.py`
 
-Prepares and indexes Nexova's documents: reads [`docs/company-knowledge-base/`](../../docs/company-knowledge-base/README.md), cuts them into chunks, embeds them and stores them in Qdrant (`setup()`). Design, commands and what is still pending: [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).
+Prepares and indexes Nexova's documents: reads [`docs/company-knowledge-base/`](../../docs/company-knowledge-base/README.md), cuts them into chunks, embeds them and stores them in Qdrant (`setup()`). Design, commands and results: [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).

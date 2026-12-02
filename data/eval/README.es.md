@@ -7,7 +7,7 @@ Esta carpeta está orientada a **evaluación y validación**: datasets de evalua
 
 ## Preguntas de prueba de la base de conocimiento (Recall@3)
 
-**Estado: [`test-queries.json`](./test-queries.json) tiene 12 preguntas (los 4 documentos, 4 objeciones, las 2 de ejemplo del enunciado). Recall@3 todavía no está medido:** falta el modelo de embeddings. Las preguntas se escribieron a partir de los documentos **antes** de elegir ningún modelo: no se han podido ajustar para mejorar la cifra, y **no deben cambiarse para aprobar**.
+**Estado: [`test-queries.json`](./test-queries.json) tiene 12 preguntas (los 4 documentos, 4 objeciones, las 2 de ejemplo del enunciado). Recall@3, medido el 2026-12-02 con el modelo de embeddings de 4Geeks: 100 %** (12 de 12, todas en primer lugar; objetivo 80 %; [detalles](../../docs/rag/rag-design.es.md)). Las preguntas se escribieron a partir de los documentos **antes** de elegir ningún modelo: no se han podido ajustar para mejorar la cifra, y **no deben cambiarse para aprobar**.
 
 - **Qué mide:** que en al menos el 80 % de las preguntas el fragmento correcto esté entre los 3 primeros resultados de la búsqueda.
 - **Qué exige el archivo:** 8 preguntas o más, los cuatro documentos cubiertos y al menos 2 objeciones de venta reales de `nexova-objection-handling.es.md`.

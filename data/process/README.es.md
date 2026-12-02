@@ -7,4 +7,4 @@ Esta carpeta contiene **datos procesados/intermedios** y/o artefactos derivados 
 
 ## Base de conocimiento (RAG): `rag.py`
 
-Prepara e indexa los documentos de Nexova: lee [`docs/company-knowledge-base/`](../../docs/company-knowledge-base/README.es.md), los fragmenta, calcula sus vectores y los guarda en Qdrant (`setup()`). Diseño, órdenes y lo que falta: [`docs/rag/rag-design.es.md`](../../docs/rag/rag-design.es.md).
+Prepara e indexa los documentos de Nexova: lee [`docs/company-knowledge-base/`](../../docs/company-knowledge-base/README.es.md), los fragmenta, calcula sus vectores y los guarda en Qdrant (`setup()`). Diseño, órdenes y resultados: [`docs/rag/rag-design.es.md`](../../docs/rag/rag-design.es.md).

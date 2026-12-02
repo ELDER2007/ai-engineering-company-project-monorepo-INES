@@ -24,4 +24,4 @@ To run it on a schedule (Monday 05:00 UTC, correction on Thursday), keep the cre
 
 ## Knowledge base (RAG): `rag.py` and `rag_eval.py`
 
-`rag.py` answers a salesperson's question: `retrieve()`, `generate_answer()` and `query()`. `rag_eval.py` measures Recall@3 ([how](../eval/README.md)). Design and what is still pending: [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).
+`rag.py` answers a salesperson's question: `retrieve()`, `generate_answer()` and `query()`. `rag_eval.py` measures Recall@3 ([how](../eval/README.md)). Design, results and known limits: [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).

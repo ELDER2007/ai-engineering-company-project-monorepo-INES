@@ -303,7 +303,7 @@ POST /knowledge/query          Authorization: Bearer <token>
 - **The answer** is only the text the model wrote. No fragment, list or similarity score ever reaches the client. The server log records which fragments were found and their scores, never the question.
 - **`503`** when it cannot answer: not set up, not indexed, or Qdrant or a model unreachable. The client gets a generic sentence; the reason is in the log.
 
-**It answers `503` until it is set up:** it needs the access to the models in `.env` (`LLM_BASE_URL`, `LLM_API_KEY`, `EMBEDDING_MODEL_ID`, `GENERATION_MODEL_ID`), the knowledge base indexed and the similarity threshold (`RAG_MIN_SCORE`), which is not chosen yet. The calls to the models are tested against a made-up server only.
+**It answers `503` until it is set up:** it needs the access to the models in `.env` (`LLM_BASE_URL`, `LLM_API_KEY`, `EMBEDDING_MODEL_ID`, `GENERATION_MODEL_ID`) and the knowledge base indexed. The minimum similarity is in the code (0.20, calibrated; `RAG_MIN_SCORE` overrides it). The model service also limits the requests per minute: beyond it the answer is a 503. The automatic tests use a made-up model server; what the real models answered is in [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).
 
 **Docker:** `data/` is copied into the image (it is not mounted like `services/api`), and the image also needs the new `qdrant-client`. **An image built before this change makes the API fail to start**: rebuild with `docker compose up -d --build api worker qdrant`.
 

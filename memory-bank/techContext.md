@@ -4,7 +4,7 @@
 
 ## Añadido el 2026-11-28: Qdrant para la base de conocimiento (RAG)
 
-Servicio `qdrant` en `docker-compose.yml` (imagen `qdrant/qdrant:v1.20.2`, misma versión menor que `qdrant-client`), con autorización explícita del desarrollador. Sin contraseña: publicado solo en `127.0.0.1:6333`, datos en el volumen `qdrant-data`, telemetría desactivada. La API recibe `QDRANT_URL` y no depende de él para arrancar. Detalles: [`services/README.es.md`](../services/README.es.md). Modelos de embeddings y de generación: los de 4Geeks, como dos IDs separados (pendientes de conocer).
+Servicio `qdrant` en `docker-compose.yml` (imagen `qdrant/qdrant:v1.20.2`, misma versión menor que `qdrant-client`), con autorización explícita del desarrollador. Sin contraseña: publicado solo en `127.0.0.1:6333`, datos en el volumen `qdrant-data`, telemetría desactivada. La API recibe `QDRANT_URL` y no depende de él para arrancar. Detalles: [`services/README.es.md`](../services/README.es.md). Modelos de embeddings y de generación: los de 4Geeks, como dos IDs separados, por una API compatible con OpenAI en `https://llm.4geeks.ai/v1` (límite observado: 40 peticiones por minuto). IDs, dimensión (1024) y umbral (0.20): [`docs/rag/rag-design.es.md`](../docs/rag/rag-design.es.md).
 
 ## Estructura del monorepo (por capa, no por hito)
 

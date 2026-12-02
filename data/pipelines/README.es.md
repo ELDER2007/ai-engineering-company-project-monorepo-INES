@@ -22,4 +22,4 @@ Lee `telemetry_events` (solo lectura) y escribe `reporting.weekly_office_program
 
 ## Base de conocimiento (RAG): `rag.py` y `rag_eval.py`
 
-`rag.py` responde la pregunta de un vendedor: `retrieve()`, `generate_answer()` y `query()`. `rag_eval.py` mide Recall@3 ([cómo](../eval/README.es.md)). Diseño y lo que falta: [`docs/rag/rag-design.es.md`](../../docs/rag/rag-design.es.md).
+`rag.py` responde la pregunta de un vendedor: `retrieve()`, `generate_answer()` y `query()`. `rag_eval.py` mide Recall@3 ([cómo](../eval/README.es.md)). Diseño, resultados y límites conocidos: [`docs/rag/rag-design.es.md`](../../docs/rag/rag-design.es.md).

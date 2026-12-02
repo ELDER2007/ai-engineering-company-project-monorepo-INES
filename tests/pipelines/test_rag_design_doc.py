@@ -129,8 +129,8 @@ def test_the_embedding_section_covers_every_point_of_the_statement(doc):
     practices = section(text, 5)
     for word in ("EMBEDDING_MODEL_ID", "GENERATION_MODEL_ID", "4Geeks", "embed(text: str) -> list[float]", "min_score", "MIN_SCORE", "nexova_knowledge", "payload.text"):
         assert word in practices, word
-    for word in {"en": ("Dimension", "Cosine", "preprocessing", "have to be different", "how it will be tuned"),
-                 "es": ("Dimensión", "Coseno", "Preprocesado", "Tienen que ser distintos", "cómo se afinará")}[language]:
+    for word in {"en": ("Dimension", "Cosine", "preprocessing", "have to be different", "how it was tuned"),
+                 "es": ("Dimensión", "Coseno", "Preprocesado", "Tienen que ser distintos", "cómo se afinó")}[language]:
         assert word in practices, word
     assert "models.Distance.COSINE" in (REPO / "data" / "process" / "rag.py").read_text(encoding="utf-8")
 
@@ -143,8 +143,8 @@ def test_what_is_said_about_the_preprocessing_is_true():
     assert 'read_text(encoding="utf-8-sig")' in (REPO / "data" / "process" / "rag.py").read_text(encoding="utf-8")  # the BOM
 
 
-def test_what_is_pending_is_said_while_it_is_pending(doc, monkeypatch):
-    """No model ID is known and no threshold is chosen. When that changes this fails: the document has to be updated with the real facts."""
+def test_the_facts_measured_with_the_real_models_are_given(doc, monkeypatch):
+    """Model IDs, dimension, threshold and Recall@3 are in the summary and agree with the code. Nothing is left as pending."""
     language, text = doc
     for name in ("LLM_BASE_URL", "LLM_API_KEY"):
         monkeypatch.delenv(name, raising=False)
@@ -153,16 +153,17 @@ def test_what_is_pending_is_said_while_it_is_pending(doc, monkeypatch):
             call(*arguments)
     practices = section(text, 5)
     assert "/embeddings" in practices and "/chat/completions" in practices and "--list-models" in practices
-    assert {"en": "has to be confirmed with the real access", "es": "Falta confirmarlo con el acceso real"}[language] in practices
-    assert f"{rag.MODEL_TIMEOUT_SECONDS} " in practices
-    assert pipeline.MIN_SCORE is None and "MIN_SCORE = None" in text
-    models = [row for row in rows(section(text, 5)) if row[-1] in ("`EMBEDDING_MODEL_ID`", "`GENERATION_MODEL_ID`")]
-    assert len(models) == 2 and all(row[1] == f"**{PENDING[language]}**" for row in models)
+    assert f"{rag.MODEL_TIMEOUT_SECONDS} " in practices and "40 " in practices  # the wait, and the request limit of the service
+    assert f"MIN_SCORE = {pipeline.MIN_SCORE:.2f}" in practices and "0.129" in practices and "0.285" in practices
+    models = [row for row in rows(practices) if row[-1] in ("`EMBEDDING_MODEL_ID`", "`GENERATION_MODEL_ID`")]
+    ids = [row[1].strip("`") for row in models]
+    assert len(ids) == 2 and len(set(ids)) == 2 and all("/" in model for model in ids) and "embed" in ids[0]
     state = text.split("## 1.")[0]
-    pending = [row[0] for row in rows(state) if PENDING[language] in row[1]]
-    assert len(pending) == 5 and any("Recall@3" in name for name in pending), pending  # two models, dimension, threshold and Recall@3
-    assert rag_eval.TEST_QUERIES.exists() and "12" in state
-    assert len(rag_eval.load_queries()) == 12 and len(rag.prepare_chunks()) == 13 and "13" in state
+    assert PENDING[language] not in state
+    for value in (*ids, "1024", f"{pipeline.MIN_SCORE:.2f}", "100 %", "12", "13"):
+        assert value in state, value
+    assert rag_eval.TEST_QUERIES.exists() and len(rag_eval.load_queries()) == 12 and len(rag.prepare_chunks()) == 13
+    assert {"en": "still happen sometimes", "es": "siguen pasando a veces"}[language] in section(text, 10)  # the failures are told too
 
 
 # ---------------------------------------------------------------- the rest matches the code
