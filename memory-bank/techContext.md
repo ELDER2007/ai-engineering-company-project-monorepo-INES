@@ -6,6 +6,14 @@
 
 Servicio `qdrant` en `docker-compose.yml` (imagen `qdrant/qdrant:v1.20.2`, misma versión menor que `qdrant-client`), con autorización explícita del desarrollador. Sin contraseña: publicado solo en `127.0.0.1:6333`, datos en el volumen `qdrant-data`, telemetría desactivada. La API recibe `QDRANT_URL` y no depende de él para arrancar. Detalles: [`services/README.es.md`](../services/README.es.md). Modelos de embeddings y de generación: los de 4Geeks, como dos IDs separados, por una API compatible con OpenAI en `https://llm.4geeks.ai/v1` (límite observado: 40 peticiones por minuto). IDs, dimensión (1024) y umbral (0.20): [`docs/rag/rag-design.es.md`](../docs/rag/rag-design.es.md).
 
+## Añadido el 2026-11-27: primera comprobación en CI (GitHub Actions)
+
+`.github/workflows/sales-cv-chronological-order.yml` (añadido con autorización explícita del desarrollador): en cada Pull Request hacia `main` instala las versiones de `uv.lock` y ejecuta `tests/pipelines/test_sales_cv_chronological_order.py`. Solo tiene permiso de lectura del código; no usa secretos ni despliega. No ejecuta el resto de las pruebas.
+
+## Añadido el 2026-11-26: proyecto `uv` en la raíz (pronóstico de ventas)
+
+`pyproject.toml`, `uv.lock` y `.python-version` (3.12) en la raíz: son las dependencias del pronóstico de ventas (`scikit-learn`, `xgboost`, `pandas`, `matplotlib`, `scipy`; `pytest` en desarrollo). Se gestionan solo con `uv` (`uv add`, `uv run`). `services/api` conserva su propio entorno. En el entorno de la raíz no están las librerías del pipeline semanal: `tests/pipelines/conftest.py` no carga allí sus pruebas y lo avisa.
+
 ## Estructura del monorepo (por capa, no por hito)
 
 Plantilla de 4Geeks Academy organizada por responsabilidad de equipo, no por número de hito — el trabajo de un hito puede tocar varias carpetas a la vez. Ver [`AGENTS.md`](../AGENTS.md) para el mapa completo y el árbol de decisión "¿dónde pongo esto?".

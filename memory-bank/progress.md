@@ -28,13 +28,42 @@ Enunciado: [`Nexova-RAG.md`](../Nexova-RAG.md). La rama parte de `main`.
 - [x] Revisión completa (2026-11-29): corregidos cuatro fallos (nota separada de su tabla al fragmentar; sin mensaje claro con Qdrant apagado, con un documento que no es UTF-8 o al no poder escribir el resultado de la evaluación). Creada `docs/company-knowledge-base/` con su explicación.
 - [x] Batería completa antes del Pull Request (2026-11-29, copia limpia sin `.env`, idéntica a los 51 archivos pendientes, un archivo de pruebas cada vez): 64 archivos, 2302 pruebas pasan, 7 fallos esperados ya declarados, 18 omitidas porque necesitan un PostgreSQL desechable; ningún fallo. Si cambia el código, hay que volver a pasarla.
 - [x] Commit profesional: `commits profesionales/10-add-a-sales-knowledge-base-with-rag.md` (falta anotar el número del Pull Request).
-- [ ] Al fusionar los PR de ventas habrá que unir `memory-bank/progress.md` y `techContext.md`.
+- [x] `main` (con los PR de ventas #41 y #42) unido a la rama; notas de los tres proyectos conservadas.
 - [x] Revisión visual de la página en un navegador (2026-12-02, por el desarrollador, con la API de demostración sin base real ni modelos): modo claro, modo oscuro y el aviso de error con "Reintentar" se ven bien. Después se vio también una respuesta real del modelo en la página. Sin ver todavía: la pantalla de espera.
 - [x] Copia del trabajo guardada en GitHub (2026-12-01): commit y push de la rama `feature/rag-knowledge-base`, sin Pull Request.
 - [x] Respuestas reales revisadas (15 preguntas, 2026-12-02): cifras iguales a los documentos y ningún descuento. Fallos que siguen pasando a veces: aviso de búsquedas ejecutivas ofrecido a un director, garantía sin su condición, comentarios sobre otras firmas. Instrucciones del modelo ajustadas en `data/pipelines/rag.py`.
 - [x] Tras los cambios de las instrucciones y del umbral (2026-12-02): 381 pruebas RAG, 24 del endpoint, 19 del programador y ruff, todo correcto. La batería completa no se repitió: fuera de eso no cambió nada.
 - [x] Cambios guardados en GitHub (2026-12-02): commit y push de la rama, sin Pull Request.
+- [x] Tras unir `main` (2026-12-02): `tests/pipelines/conftest.py` deja fuera 4 archivos de pruebas RAG solo en el entorno de ventas (sin `qdrant-client`), para que `uv run pytest tests/pipelines` siga funcionando: 303 pasan, 1 omitida; la prueba del CI, 12 pasan. En el entorno de la API: 381 RAG, 24 del endpoint, 19 del programador.
 - [ ] Pull Request `feat: rag knowledge base`.
+
+## Evaluación formal del modelo de ventas (2026-11-27, rama `feature/regression-model-eval`)
+
+Reporte: [`data/eval/evaluation_report.es.md`](../data/eval/evaluation_report.es.md). La rama parte de `feature/sales-forecast-model`: fusionar primero ese PR.
+
+- [x] Validación cruzada temporal anidada (8 bloques) con comprobación de orden y de fugas: `data/process/sales_diagnosis.py`.
+- [x] Curva de aprendizaje en `data/eval/learning_curve.png`; MAE y RMSE; métrica elegida RMSE: `data/eval/regression_eval/README.es.md`.
+- [x] Causa del error y correcciones declaradas de antemano: `data/process/sales_root_cause.py`.
+- [x] Reporte: **overfitting moderado**; acción propuesta: profundidad de los árboles 2 (mejora modesta). **No aplicada** al modelo entregado.
+- [x] Prueba del orden cronológico en cada fold: `tests/pipelines/test_sales_cv_chronological_order.py`.
+- [x] Pruebas (`uv run pytest tests/pipelines`: 255 pasan).
+- [x] CI en cada Pull Request para la prueba del orden cronológico: `.github/workflows/sales-cv-chronological-order.yml`.
+- [x] Commits, push y Pull Request a `main`.
+- [x] Aprobado y fusionado (PR #42, 2026-12-02), después del #41.
+- [ ] Decidir si se aplica la acción correctiva.
+
+## Pronóstico de ventas (2026-11-26, rama `feature/sales-forecast-model`)
+
+Briefing: [`BRIEFING_NEXOVA_SALES.md`](../BRIEFING_NEXOVA_SALES.md). Resultados y explicación: [`data/eval/sales_forecast/README.es.md`](../data/eval/sales_forecast/README.es.md).
+
+- [x] Preparación de datos (columnas, vacíos tratados sin usar el futuro, split 8/2 años, escalado dentro del modelo): `data/process/sales_forecast.py`.
+- [x] Random Forest elegido con validación temporal solo en 2016-2023 (empata en precisión con XGBoost; la elección se apoya en tamaño de datos, explicabilidad y ajuste): `data/process/sales_model.py`.
+- [x] MSE, PSI, Gini y K² Score sobre 2024-2025, y gráfica con rango del 90 %: `sales_metrics.py`, `sales_evaluation.py`, `sales_range.py`, `sales_plot.py`.
+- [x] Script `scripts/train_sales_forecast.py` y pruebas en `tests/pipelines/test_sales_forecast_*.py` (`uv run pytest tests/pipelines`: 132 pasan).
+- [x] Entrega: commits, push y Pull Request a `main`.
+- [x] Aprobado y fusionado (PR #41, 2026-12-02).
+- [ ] Confirmar con el profesor qué métrica es el "K2 Score" (implementada la K² de D'Agostino-Pearson).
+- Limitación conocida: el PSI del reparto por líneas de negocio no se puede medir (el dataset solo trae `consolidated`).
 
 _Última actualización: 2026-09-11 (scaffolding + landing page de `uis/website/`; dashboard shell de `uis/backoffice/`; esqueleto de `services/api/`; fix de `validate-context-alignment` para apps multi-componente; entrega en `feature/agent-memory-bank`)._
 

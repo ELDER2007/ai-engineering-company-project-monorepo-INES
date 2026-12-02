@@ -92,6 +92,14 @@ Verification
 - Faults injected into copies of the code are caught by the tests
 - ruff and the check of the documents in two languages pass
 
+Merge with main (after the two sales forecast pull requests)
+- Keep the notes of the three projects in memory-bank/
+- tests/pipelines/conftest.py: in the environment of the root (sales), which
+  has no qdrant-client, leave out the 4 RAG test files that need it and say so
+  at the end; otherwise uv run pytest tests/pipelines stopped with an error.
+  There: 303 passed, 1 skipped, and the 12 of the CI check. In the API
+  environment: 381 RAG, 24 endpoint and 19 scheduler tests passed
+
 Known limits
 - A model does not always follow its instructions. Still seen sometimes: the
   4-week warning of executive searches offered for a director, the guarantee
