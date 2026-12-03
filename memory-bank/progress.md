@@ -2,6 +2,23 @@
 
 # Progress — Nexova
 
+## Agente de soporte con LangGraph, parte 1 de 2 (2026-12-03, rama `feature/langgraph-agent-base`)
+
+La rama parte de `feature/rag-knowledge-base`: fusionar primero el PR #43.
+
+- [x] `uv add langgraph` y `uv add langgraph-checkpoint-sqlite` en `services/api`, y ambos en `requirements.txt`.
+- [x] Grafo en `services/api/support_agent/`: estado mínimo, nodos de una sola responsabilidad, aristas condicionales, compilado al importar con comprobación de estructura, reutilizando `retrieve()` y `generate_answer()`.
+- [x] Traza JSON por corrida (consultable); pruebas en `tests/pipelines/test_agent_graph.py`.
+- [x] Checkpointing (`langgraph-checkpoint-sqlite`): estado guardado tras cada paso; ver los puntos y retomar una corrida fallida sin repetir lo hecho.
+- [x] Endpoint `POST /agent/query` (con sesión), que solo invoca el grafo; errores sin detalles internos; probado con los modelos reales. `/knowledge/query` sigue igual.
+- [ ] Aparte (anterior al agente): con muchas peticiones a la vez, leer los usuarios (TinyDB) falla en todos los endpoints con sesión (`GET /auth/me` incluido). Sin corregir.
+- [x] Evals escritos: 6 casos en `tests/pipelines/agent_eval_cases.json` (camino y anclaje), `tests/pipelines/test_agent_evals.py`, grabador `python -m support_agent.record`.
+- [x] Trazas grabadas con los modelos reales (2026-12-03, en `tests/pipelines/agent_traces/`): las evals pasan (28 pruebas con las de sus comprobaciones). Observado: en la respuesta de la garantía el modelo añadió una explicación propia de la condición.
+- [x] Grafo probado con los modelos reales (6 casos).
+- [x] Los 11 criterios de "Qué vamos a evaluar" revisados uno a uno (2026-12-03): cumplidos. 391 pruebas RAG sin modificar, 28 evals, 31 del grafo, 20 del endpoint.
+- [x] Commit profesional `commits profesionales/11-run-the-knowledge-base-as-a-langgraph-agent.md` (falta anotar el número del Pull Request) y copia guardada en GitHub (2026-12-03), sin Pull Request.
+- [ ] Entrega (Pull Request propio): traza de una corrida y resultado de las evals.
+
 ## Base de conocimiento (RAG) (2026-11-28, rama `feature/rag-knowledge-base`)
 
 Enunciado: [`Nexova-RAG.md`](../Nexova-RAG.md). La rama parte de `main`.
