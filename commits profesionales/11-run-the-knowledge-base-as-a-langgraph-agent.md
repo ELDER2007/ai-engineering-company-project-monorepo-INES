@@ -52,6 +52,10 @@ Verification
 - 31 graph tests, 28 eval tests, 20 endpoint tests and the 391 RAG tests,
   unchanged, pass; so do 239 API tests of the route and response contracts,
   the scheduler tests and ruff
+- Whole suite from a clean clone without any .env: 2397 passed and 7 expected
+  failures in the environment of services/api (67 files), 255 sales forecast
+  tests in the environment of the root, 0 failed; 18 skipped because they need
+  a throw-away PostgreSQL
 - Faults injected into copies of the graph, traces and checkpoints are caught
 - The endpoint tried with the real models, and with Qdrant stopped
 
