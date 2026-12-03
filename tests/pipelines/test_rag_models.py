@@ -195,3 +195,68 @@ def test_the_whole_path_with_the_real_documents_and_a_made_up_server(server, mon
     sent_to_writer = server.requests[-1]["body"]["messages"][1]["content"]
     assert "<fragmento" in sent_to_writer and "PREGUNTA:\n¿Cuánto cuesta un programa de formación de 8 semanas?" in sent_to_writer
     assert pipeline.main(["¿Pregunta ficticia?"]) == 0 and capsys.readouterr().out == "Respuesta ficticia del modelo.\n"
+
+
+# ---------------------------------------------------------------- the request limit of the service (HTTP 429)
+
+
+def limited(server, monkeypatch, path="/v1/embeddings", retry_after="7", recovers=True):
+    """The server refuses ``path`` for the limit; the wait is not slept: it is noted, and after it the server answers again (if ``recovers``)."""
+    good = server.answers[path]
+    server.answers[path] = (429, {"error": "limit"}, {} if retry_after is None else {"Retry-After": retry_after})
+    waits = []
+
+    def sleep(seconds):
+        waits.append(seconds)
+        if recovers:
+            server.answers[path] = good
+
+    monkeypatch.setattr(rag.time, "sleep", sleep)
+    return waits
+
+
+@pytest.mark.parametrize("retry_after, waited", [("7", 7), (None, 60), ("soon", 60), ("3600", rag.MAX_LIMIT_WAIT_SECONDS), ("0", 1), ("nan", 60)])
+def test_the_batch_work_waits_what_the_service_asks_and_tries_again(server, monkeypatch, capsys, retry_after, waited):
+    waits = limited(server, monkeypatch, retry_after=retry_after)
+    assert rag.patiently(rag.embed, "texto") == [0.25, -0.5, 1.0]
+    assert waits == [waited] and "request limit" in capsys.readouterr().err
+
+
+def test_it_gives_up_if_the_limit_does_not_go_away(server, monkeypatch):
+    waits = limited(server, monkeypatch, recovers=False)
+    with pytest.raises(rag.ModelApiError, match="HTTP 429"):
+        rag.patiently(rag.embed, "texto")
+    assert len(waits) == rag.LIMIT_ATTEMPTS - 1 and len(server.requests) == rag.LIMIT_ATTEMPTS
+
+
+def test_another_refusal_is_not_tried_again(server, monkeypatch):
+    waits = limited(server, monkeypatch)
+    server.answers["/v1/embeddings"] = (401, {"error": "no"}, {})
+    with pytest.raises(rag.ModelApiError, match="HTTP 401"):
+        rag.patiently(rag.embed, "texto")
+    assert waits == [] and len(server.requests) == 1
+
+
+def test_setup_survives_the_limit(server, monkeypatch):
+    from qdrant_client import QdrantClient
+
+    waits = limited(server, monkeypatch)
+    assert rag.setup(client=QdrantClient(":memory:")) == 13
+    assert waits == [7]
+
+
+def test_the_terminal_waits_but_query_for_the_api_does_not(server, monkeypatch, capsys):
+    from qdrant_client import QdrantClient
+
+    database = QdrantClient(":memory:")
+    monkeypatch.setattr(rag, "qdrant_client_from_settings", lambda: database)
+    monkeypatch.setenv("RAG_MIN_SCORE", "0.5")
+    rag.setup(client=database)
+    waits = limited(server, monkeypatch, path="/v1/chat/completions")
+    with pytest.raises(rag.ModelApiError, match="HTTP 429"):  # query() is what the API calls: it fails at once
+        pipeline.query("¿Pregunta ficticia?")
+    assert waits == []
+    server.answers["/v1/chat/completions"] = (429, {"error": "limit"}, {"Retry-After": "7"})
+    assert pipeline.main(["¿Pregunta ficticia?"]) == 0
+    assert waits == [7] and capsys.readouterr().out == "Respuesta ficticia del modelo.\n"
+

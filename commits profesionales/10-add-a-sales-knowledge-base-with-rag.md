@@ -37,6 +37,9 @@ Models
 - Protect the key: https only (http only on this machine), no redirects, and
   no error carries the key or the body the server sent
 - python -m data.process.rag --list-models lists the ids the access gives
+- setup(), the evaluation and a question typed in the terminal wait what the
+  service asks when its request limit is reached, and try again (3 tries).
+  query(), which the API calls, fails at once: a person is waiting
 
 Retrieval and generation (data/pipelines/rag.py)
 - retrieve() drops what is under a minimum similarity and logs the scores,
@@ -63,8 +66,8 @@ Evaluation and design
   them objections, written before choosing any model
 - data/pipelines/rag_eval.py checks that file and measures Recall@3
 - docs/rag/rag-design.md and .es.md: the process with a diagram, the chunking,
-  the embeddings and what is still pending. A test fails when the document and
-  the code stop saying the same
+  the embeddings, the real results and the failures seen. A test fails when
+  the document and the code stop saying the same
 
 Real models (4Geeks, OpenAI-compatible gateway)
 - Embeddings pplx-embed-v1-0.6b (1,024 dimensions) and generation
@@ -79,26 +82,33 @@ Real models (4Geeks, OpenAI-compatible gateway)
   has no information. The instructions were tightened after seeing it apply a
   condition to the wrong profile, leave a condition out and add promises
 
-Verification
-- Whole Python suite in a clean copy without any .env, one test file at a
-  time, 64 files, before trying the real models: 2302 passed, 7 expected
-  failures already declared, 18 skipped because they need a throw-away
-  PostgreSQL, 0 failed. Afterwards only the instructions and the threshold of
-  data/pipelines/rag.py changed, with their tests and documents
-- After those changes: 381 RAG tests of tests/pipelines (68 of them in
-  test_rag.py, with a stand-in for Qdrant), 24 endpoint tests and 19
-  scheduler tests pass. The model API is tested against a local stand-in
-- Backoffice: 1017 Jest tests, type check and next build
-- Faults injected into copies of the code are caught by the tests
-- ruff and the check of the documents in two languages pass
-
 Merge with main (after the two sales forecast pull requests)
 - Keep the notes of the three projects in memory-bank/
 - tests/pipelines/conftest.py: in the environment of the root (sales), which
   has no qdrant-client, leave out the 4 RAG test files that need it and say so
-  at the end; otherwise uv run pytest tests/pipelines stopped with an error.
-  There: 303 passed, 1 skipped, and the 12 of the CI check. In the API
-  environment: 381 RAG, 24 endpoint and 19 scheduler tests passed
+  at the end; otherwise uv run pytest tests/pipelines stopped with an error
+
+Verification (final version)
+- 391 RAG tests of tests/pipelines (68 of them in test_rag.py, with a
+  stand-in for Qdrant); the endpoint, API start and scheduler tests; 1017 Jest
+  tests and type check; ruff and the documents in two languages
+- In the environment of the root: 303 passed, 1 skipped, and the 12 of the
+  check that runs on every pull request
+- Whole Python suite in a clean copy without any .env, before the real models
+  and the merge: 2302 passed, 7 expected failures already declared, 18 skipped
+  because they need a throw-away PostgreSQL, 0 failed
+- Faults injected into copies of the code are caught by the tests
+
+Review from a fresh clone
+- Following the instructions from a clean download of the branch: uv sync and
+  test_rag.py, setup(), Recall@3, the API with two questions, npm ci and the
+  build of the page
+- Real Docker build in a separate compose project: the API starts, setup()
+  leaves 13 points, sign-in works and two questions are answered with the
+  real models; the application of the worker loads
+- Found there: indexing, measuring and asking in a row passes the 40 requests
+  a minute, and the command stopped with an error. Fixed (see Models) and
+  checked with the real service
 
 Known limits
 - A model does not always follow its instructions. Still seen sometimes: the
@@ -106,6 +116,7 @@ Known limits
   named without its condition, remarks about other firms with no basis and
   steps proposed that the documents do not describe
 - The gateway allows 40 requests per minute: beyond that the API answers 503
+  (the batch commands wait and try again)
 - The threshold comes from a small sample (30 questions)
 - In the documents, the objection answer about the 22 % fee mentions the
   6-month guarantee without the condition the pricing document gives it

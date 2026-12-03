@@ -16,7 +16,7 @@ Enunciado: [`Nexova-RAG.md`](../Nexova-RAG.md). La rama parte de `main`.
 - [x] Fase 2 en `data/pipelines/rag.py`: `retrieve()`, `generate_answer()` y `query()` con la voz y las reglas del enunciado.
 - [x] Umbral calibrado: `MIN_SCORE = 0.20` (30 preguntas; cómo, en `docs/rag/rag-design.es.md`, sección 5).
 - [x] Fase 3: `POST /knowledge/query` (`services/api/knowledge/`), con sesión; responde solo `{answer}`. Pruebas en `services/api/tests/test_knowledge.py`. Hoy responde 503: faltan los modelos y el umbral.
-- [ ] Reconstruir la imagen Docker (`docker compose up -d --build api worker qdrant`): con la imagen anterior la API no arranca en esta rama.
+- [x] Para usar esta rama en Docker hay que reconstruir (`docker compose up -d --build api worker qdrant`): una imagen anterior no arranca. Comprobado el 2026-12-03.
 - [x] Batería completa tras la Fase 3 (2026-11-29, copia limpia sin `.env`): 2083 pasan, 7 fallos esperados ya declarados, 18 omitidas por necesitar un PostgreSQL desechable; ningún fallo.
 - [x] Fase 4: página `/knowledge` del backoffice (carga, error, respuesta; modo claro y oscuro en esa página). Pruebas: 1017 de Jest, tipos y `next build`; redirección comprobada con una API falsa.
 - [x] Fase 5: `tests/pipelines/test_rag.py` (pruebas de `retrieve()` y `query()`, Qdrant simulado) pasa con `python -m pytest tests/pipelines/test_rag.py` en el entorno de la API (64 pruebas; también en un entorno nuevo, sin `.env` y sin red). Las de preparación e indexado, en `test_rag_indexing.py`.
@@ -36,6 +36,9 @@ Enunciado: [`Nexova-RAG.md`](../Nexova-RAG.md). La rama parte de `main`.
 - [x] Cambios guardados en GitHub (2026-12-02): commit y push de la rama, sin Pull Request.
 - [x] Tras unir `main` (2026-12-02): `tests/pipelines/conftest.py` deja fuera 4 archivos de pruebas RAG solo en el entorno de ventas (sin `qdrant-client`), para que `uv run pytest tests/pipelines` siga funcionando: 303 pasan, 1 omitida; la prueba del CI, 12 pasan. En el entorno de la API: 381 RAG, 24 del endpoint, 19 del programador.
 - [x] Pull Request `feat: rag knowledge base`: #43, hacia `main`.
+- [x] Revisión final punto por punto contra el enunciado y `Nexova-RAG.md` (2026-12-03): 391 pruebas RAG, endpoint y arranque, programador, prueba del CI, 1017 Jest, tipos y ruff, todo correcto.
+- [x] Ensayo desde una descarga limpia de la rama (2026-12-03): instrucciones seguidas paso a paso (pruebas, `setup()`, Recall@3, API, compilación de la página). Corregido: al pasar el límite de 40 peticiones por minuto, `setup()`, la evaluación y la pregunta por terminal esperan y reintentan. 391 pruebas RAG.
+- [x] Imagen Docker construida y probada (2026-12-03, proyecto aparte, desde una descarga limpia): la API arranca, se indexan 13 fragmentos, inicio de sesión y dos preguntas respondidas con los modelos reales; el worker carga. Para el primer usuario hay que rellenar `AUTH_INITIAL_EMAIL` / `AUTH_INITIAL_PASSWORD`.
 - [ ] Aprobación del tech lead y fusión (no fusionar antes).
 
 ## Evaluación formal del modelo de ventas (2026-11-27, rama `feature/regression-model-eval`)

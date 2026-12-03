@@ -44,6 +44,7 @@ import os
 import re
 import statistics
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -63,6 +64,8 @@ MIN_UNIT_CHARS = 80  # a shorter piece says too little to be found on its own: i
 CATALOGUE_ENTRY_CHARS = 150  # "Name: description" entries this long are each a subject of their own
 MAX_LABEL_CHARS = 80
 MODEL_TIMEOUT_SECONDS = 60  # the longest wait for one answer of a model
+LIMIT_ATTEMPTS = 3  # tries of the batch work when the service says its request limit is reached (HTTP 429)
+MAX_LIMIT_WAIT_SECONDS = 65  # the longest wait between two of those tries
 DEFAULT_QDRANT_URL = "http://localhost:6333"  # Qdrant of docker-compose.yml seen from this machine; QDRANT_URL changes it
 _ID_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://nexova.example/knowledge-base")
 
@@ -87,6 +90,10 @@ class EmbeddingNotAvailable(KnowledgeBaseError):
 
 class ModelApiError(KnowledgeBaseError):
     """The API of the models is not set up, cannot be reached or answered something unusable."""
+
+    def __init__(self, message: str, retry_after: float | None = None):
+        super().__init__(message)
+        self.retry_after = retry_after  # seconds, only when the service refused because of its request limit
 
 
 @dataclass(frozen=True)
@@ -404,6 +411,31 @@ def _model_api_settings() -> tuple[str, str]:
     return base, key
 
 
+def _limit_wait(retry_after: str | None) -> float:
+    """The seconds to wait that a 429 asks for (60 if it does not say), never more than ``MAX_LIMIT_WAIT_SECONDS``."""
+    try:
+        seconds = float(retry_after)
+    except (TypeError, ValueError):
+        seconds = 60.0
+    return min(max(seconds, 1.0), MAX_LIMIT_WAIT_SECONDS) if math.isfinite(seconds) else 60.0
+
+
+def patiently(call, *args, **kwargs):
+    """``call(...)``, waiting out the request limit of the model service. For batch work and the terminal (indexing, evaluation, one question typed).
+
+    The API never uses it: there a person is waiting, and it is better to say at once that it cannot answer right now.
+    """
+    for attempt in range(1, LIMIT_ATTEMPTS):
+        try:
+            return call(*args, **kwargs)
+        except ModelApiError as problem:
+            if problem.retry_after is None:
+                raise
+            print(f"The request limit of the model service is reached: waiting {problem.retry_after:.0f} s (try {attempt + 1} of {LIMIT_ATTEMPTS})", file=sys.stderr)
+            time.sleep(problem.retry_after)
+    return call(*args, **kwargs)
+
+
 def call_model_api(path: str, body: dict | None = None) -> dict:
     """One call to the OpenAI-compatible API: a POST of ``body`` to ``LLM_BASE_URL/path`` (a GET without a body). Returns the decoded JSON.
 
@@ -421,7 +453,8 @@ def call_model_api(path: str, body: dict | None = None) -> dict:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as problem:
         hint = {401: ": check LLM_API_KEY", 403: ": this key may not use that model", 404: ": check LLM_BASE_URL and the model ID", 429: ": too many requests or no quota left"}
-        raise ModelApiError(f"the model API answered HTTP {problem.code} to /{path}{hint.get(problem.code, '')}") from None
+        wait = _limit_wait(problem.headers.get("Retry-After")) if problem.code == 429 else None
+        raise ModelApiError(f"the model API answered HTTP {problem.code} to /{path}{hint.get(problem.code, '')}", retry_after=wait) from None
     except json.JSONDecodeError:
         raise ModelApiError(f"the model API answered something that is not JSON to /{path}: check LLM_BASE_URL") from None
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as problem:  # their text may repeat the address or a header: only the kind
@@ -540,7 +573,7 @@ def setup(folder: str | Path = KNOWLEDGE_BASE, client=None, collection: str = CO
     collection is deleted and built again.
     """
     chunks = prepare_chunks(folder)
-    vectors = [embed(chunk.text) for chunk in chunks]
+    vectors = [patiently(embed, chunk.text) for chunk in chunks]
     _vector_size(chunks, vectors)  # checked before anything is deleted
     from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 

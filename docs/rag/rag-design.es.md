@@ -187,7 +187,7 @@ El cortador también se ha probado con los demás Markdown del repositorio sin p
 - Son **modelos proporcionados por 4Geeks**, usados con la clave del acceso de estudiante y su presupuesto mensual gratuito. No se usó ninguna clave de pago propia.
 - **Tienen que ser distintos, y el código lo obliga:** `embed()` se niega a usar el de generación y `generate_answer()` el de embeddings. Si falta un ID, no se sustituye por el otro.
 - **Cómo se conectan:** una API compatible con OpenAI, la forma que usa la lección oficial de 4Geeks sobre RAG con FastAPI y Qdrant: `POST {LLM_BASE_URL}/embeddings` y `POST {LLM_BASE_URL}/chat/completions` (temperatura 0, para que invente lo menos posible), con la clave en la cabecera. Aquí `LLM_BASE_URL` es `https://llm.4geeks.ai/v1`. Sin librerías nuevas; espera como máximo 60 segundos por llamada. **Comprobado con el acceso real.**
-- **Límite de peticiones:** el 2026-12-02 el servicio admitía 40 por minuto. Indexar usa 13, medir el Recall@3 usa 24 y cada pregunta usa 2. Por encima responde 429, y la API contesta 503.
+- **Límite de peticiones:** el 2026-12-02 el servicio admitía 40 por minuto. Indexar usa 13, medir el Recall@3 usa 24 y cada pregunta usa 2. Por encima responde 429. Indexar, medir y la pregunta por terminal **esperan lo que pide el servicio y reintentan** (hasta 3 intentos); la API no espera: contesta 503 enseguida, porque hay una persona delante.
 - La dirección, la clave y los IDs van en `services/api/.env`, que no se sube a git. `python -m data.process.rag --list-models` muestra los IDs que ofrece el acceso.
 - **La clave está protegida:** solo se envía a `LLM_BASE_URL`, que tiene que ser https (http solo para la propia máquina); no se siguen redirecciones; y no aparece en errores ni en el registro, donde tampoco se copia lo que responde el servidor.
 
@@ -299,7 +299,8 @@ Desde la raíz del repositorio. Del paso 3 en adelante hace falta el **acceso de
 2. `docker compose up -d qdrant`
 3. En `services/api/.env`, poner la configuración (nombres en [`.env.example`](../../services/api/.env.example)): `QDRANT_URL`, `LLM_BASE_URL`, `LLM_API_KEY`, `EMBEDDING_MODEL_ID`, `GENERATION_MODEL_ID` (`RAG_MIN_SCORE` solo si se quiere otro umbral). Si no se saben los IDs: `uv run --project services/api --env-file services/api/.env python -m data.process.rag --list-models`
 4. Indexar: `uv run --project services/api --env-file services/api/.env python -m data.process.rag`. Después, medir con `python -m data.pipelines.rag_eval` y hacer una pregunta con `python -m data.pipelines.rag "..."` (con el mismo `uv run --project services/api --env-file services/api/.env` delante).
-5. API y backoffice: en Docker hay que **reconstruir** la imagen (`docker compose up -d --build`), porque `data/` va copiada dentro. Una imagen anterior hace que la API no arranque. Los documentos no van en la imagen: se indexa desde el equipo.
+5. API y backoffice **sin Docker**, en dos terminales: `cd services/api && uv run uvicorn main:app --port 8000`, y desde la raíz `npm ci && npm run dev:backoffice`. Abrir `http://localhost:5174/knowledge` e iniciar sesión (si no hay usuarios, la API crea el de `AUTH_INITIAL_EMAIL` / `AUTH_INITIAL_PASSWORD` de `.env`).
+6. API y backoffice: en Docker hay que **reconstruir** la imagen (`docker compose up -d --build`), porque `data/` va copiada dentro. Una imagen anterior hace que la API no arranque. Los documentos no van en la imagen: se indexa desde el equipo.
 
 ## 10. Pruebas y evaluación
 

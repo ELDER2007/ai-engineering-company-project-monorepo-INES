@@ -182,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("question", help="what a salesperson would ask")
     arguments = parser.parse_args(argv)
     try:
-        print(query(arguments.question))
+        print(knowledge.patiently(query, arguments.question))  # a person at the terminal can wait out the request limit
     except KnowledgeBaseError as problem:
         print(f"ERROR: {problem}", file=sys.stderr)
         return 1

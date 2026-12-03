@@ -138,13 +138,13 @@ def measure(queries_path: str | Path = TEST_QUERIES, folder: str | Path = knowle
     """Recall@3 of the real search over the indexed knowledge base, after checking the test set against the documents."""
     queries = load_queries(queries_path)
     check_against_documents(queries, knowledge.prepare_chunks(folder))
-    report = evaluate(queries, lambda question: pipeline.retrieve(question, k=TOP_K, min_score=NO_THRESHOLD))
+    report = evaluate(queries, lambda question: knowledge.patiently(pipeline.retrieve, question, k=TOP_K, min_score=NO_THRESHOLD))
     try:
         threshold = pipeline.min_score_setting()
     except knowledge.KnowledgeBaseError:
         report["with_threshold"] = None  # not chosen yet
     else:
-        filtered = evaluate(queries, lambda question: pipeline.retrieve(question, k=TOP_K, min_score=threshold))
+        filtered = evaluate(queries, lambda question: knowledge.patiently(pipeline.retrieve, question, k=TOP_K, min_score=threshold))
         report["with_threshold"] = {"min_score": threshold, "hits": filtered["hits"], "recall_percent": filtered["recall_percent"], "passed": filtered["passed"]}
     return report
 
