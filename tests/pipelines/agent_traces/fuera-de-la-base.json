@@ -1,0 +1,45 @@
+{
+  "case": "fuera-de-la-base",
+  "fingerprint": "e86da2748e86ab7a",
+  "run_id": "200abe8e985d4049bb2263540310663b",
+  "started_at": "2026-12-03T01:33:59.184323+00:00",
+  "resumed_at": [],
+  "question": "¿Cuál es la capital de Australia?",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "seconds": 0.002,
+      "produced": {
+        "question": "¿Cuál es la capital de Australia?"
+      },
+      "error": null
+    },
+    {
+      "order": 2,
+      "node": "retrieve",
+      "seconds": 0.523,
+      "produced": {
+        "context": []
+      },
+      "error": null
+    },
+    {
+      "order": 3,
+      "node": "no_information",
+      "seconds": 0.002,
+      "produced": {
+        "answer": "No tengo información sobre eso en la base de conocimiento de Nexova."
+      },
+      "error": null
+    }
+  ],
+  "status": "no_information",
+  "answer": "No tengo información sobre eso en la base de conocimiento de Nexova.",
+  "error": null,
+  "settings": {
+    "min_score": 0.2,
+    "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
+    "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
+  }
+}

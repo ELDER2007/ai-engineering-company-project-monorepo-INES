@@ -1,0 +1,27 @@
+{
+  "case": "pregunta-vacia",
+  "fingerprint": "e86da2748e86ab7a",
+  "run_id": "fa5b9e119d6d4606b7025863d70b72e2",
+  "started_at": "2026-12-03T01:34:01.726919+00:00",
+  "resumed_at": [],
+  "question": "   ",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "seconds": 0.002,
+      "produced": {
+        "error": "La pregunta está vacía: escribe qué quieres saber."
+      },
+      "error": null
+    }
+  ],
+  "status": "rejected",
+  "answer": null,
+  "error": "La pregunta está vacía: escribe qué quieres saber.",
+  "settings": {
+    "min_score": 0.2,
+    "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
+    "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
+  }
+}

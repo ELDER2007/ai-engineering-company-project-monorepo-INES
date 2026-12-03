@@ -1,0 +1,76 @@
+{
+  "case": "garantia-4-meses",
+  "fingerprint": "e86da2748e86ab7a",
+  "run_id": "e628adc4a346432c9661f48eb378f891",
+  "started_at": "2026-12-03T01:33:43.993466+00:00",
+  "resumed_at": [],
+  "question": "¿Qué pasa si el candidato se va a los 4 meses?",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "seconds": 0.003,
+      "produced": {
+        "question": "¿Qué pasa si el candidato se va a los 4 meses?"
+      },
+      "error": null
+    },
+    {
+      "order": 2,
+      "node": "retrieve",
+      "seconds": 0.518,
+      "produced": {
+        "context": [
+          {
+            "source_document": "hiring-process-sla",
+            "section": "SLA del Proceso de Contratación",
+            "chunk_index": 1,
+            "text": "SLA del Proceso de Contratación\n\nSi a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato\ncalificado presentado, el consultor asignado debe escalar el caso a Javier\nAlmeida (Gerente de Operaciones) y notificar proactivamente al cliente con\nun plan de acción."
+          },
+          {
+            "source_document": "pricing-model",
+            "section": "Headhunting ejecutivo",
+            "chunk_index": 0,
+            "text": "Modelo de Tarifas\n\nHeadhunting ejecutivo:\n- Tarifa estándar: 22% del salario anual bruto del cargo contratado.\n- Se factura en tres momentos: 30% al iniciar la búsqueda, 30% al presentar\n  la terna final, 40% al momento de la contratación.\n- Garantía de reemplazo gratuito si el candidato deja el cargo antes de 6\n  meses por causas atribuibles al proceso de selección."
+          },
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+            "chunk_index": 0,
+            "text": "SLA del Proceso de Contratación\n\nTiempos de entrega comprometidos por tipo de búsqueda:\n\n- Perfil ejecutivo (C-level, VP): 8 semanas promedio, terna de 3 candidatos.\n- Perfil gerencial (director, gerente): 6 semanas promedio, terna de 3 a 4\n  candidatos.\n- Perfil especializado técnico: 5 semanas promedio, terna de 3 candidatos.\n\nEstos tiempos son promedios basados en búsquedas anteriores exitosas, no una\ngarantía contractual estricta, salvo que el contrato lo especifique\nexplícitamente."
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "text": "Manejo de Objeciones Comunes de Prospectos\n\n\"¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?\"\nRespuesta: el esquema de pago en tres momentos (30/30/40) es estándar y no\nes negociable para nuevos clientes. Solo clientes con más de 2 años de\nrelación comercial pueden solicitar un esquema alternativo, y debe\naprobarlo Finanzas."
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "¿Qué pasa si no estoy conforme con la terna presentada?",
+            "chunk_index": 2,
+            "text": "Manejo de Objeciones Comunes de Prospectos\n\n\"¿Qué pasa si no estoy conforme con la terna presentada?\"\nRespuesta: Nexova ofrece una ronda adicional de búsqueda sin costo si\nninguno de los candidatos de la terna inicial es aceptable, siempre que el\ncliente haya dado feedback específico sobre por qué no encajaron."
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 3,
+      "node": "generate_answer",
+      "seconds": 1.429,
+      "produced": {
+        "answer": "Si el candidato se va a los 4 meses por causas atribuibles al proceso de selección, aplica la garantía de reemplazo gratuito. Te hacemos una nueva búsqueda sin costo adicional, siempre que la salida esté relacionada con algo que nosotros debimos haber identificado.\n\nFuente: pricing-model, sección Headhunting ejecutivo."
+      },
+      "error": null
+    }
+  ],
+  "status": "answered",
+  "answer": "Si el candidato se va a los 4 meses por causas atribuibles al proceso de selección, aplica la garantía de reemplazo gratuito. Te hacemos una nueva búsqueda sin costo adicional, siempre que la salida esté relacionada con algo que nosotros debimos haber identificado.\n\nFuente: pricing-model, sección Headhunting ejecutivo.",
+  "error": null,
+  "settings": {
+    "min_score": 0.2,
+    "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
+    "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
+  }
+}
