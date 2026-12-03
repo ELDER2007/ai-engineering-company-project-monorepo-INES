@@ -68,3 +68,5 @@ Known limits
   at once can fail with 500 on every signed-in endpoint, because the user
   store (TinyDB) is read from several threads
 - The Docker image was not rebuilt with these changes
+
+Pull request: #44

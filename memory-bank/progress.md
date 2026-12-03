@@ -18,7 +18,8 @@ La rama parte de `feature/rag-knowledge-base`: fusionar primero el PR #43.
 - [x] Los 11 criterios de "Qué vamos a evaluar" revisados uno a uno (2026-12-03): cumplidos. 391 pruebas RAG sin modificar, 28 evals, 31 del grafo, 20 del endpoint.
 - [x] Commit profesional `commits profesionales/11-run-the-knowledge-base-as-a-langgraph-agent.md` (falta anotar el número del Pull Request) y copia guardada en GitHub (2026-12-03), sin Pull Request.
 - [x] Batería completa antes de entregar (2026-12-03, descarga limpia sin `.env`): 2397 pasan en el entorno de la API y 255 del proyecto de ventas en el de la raíz; 0 fallos; 18 omitidas por necesitar un PostgreSQL desechable.
-- [ ] Entrega (Pull Request propio): traza de una corrida y resultado de las evals.
+- [x] Pull Request #44 en el repositorio propio, con la etiqueta `langgraph-agent-base`, la traza de una corrida y el resultado de las evals (2026-12-03).
+- [ ] Aprobación del tech lead y fusión (primero el #43).
 
 ## Base de conocimiento (RAG) (2026-11-28, rama `feature/rag-knowledge-base`)
 
