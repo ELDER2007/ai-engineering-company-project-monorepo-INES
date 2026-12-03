@@ -2,6 +2,45 @@
 
 # Progress — Nexova
 
+## Base de conocimiento (RAG) (2026-11-28, rama `feature/rag-knowledge-base`)
+
+Enunciado: [`Nexova-RAG.md`](../Nexova-RAG.md). La rama parte de `main`.
+
+- [x] Qdrant en `docker-compose.yml` (servicio `qdrant`, autorizado por el desarrollador) y conexión comprobada desde Python.
+- [x] `qdrant-client` añadido a `services/api` (`uv add`) y a `requirements.txt`; ejemplo de configuración en `services/api/.env.example`.
+- [x] Los cuatro documentos fuente en `docs/company-knowledge-base/`, copiados sin cambios de `4GeeksAcademy/ai-engineering-syllabus` (versión `5e8b3d79a736`). Con ellos el cortador se rehízo por unidades de sentido: 13 fragmentos (3, 3, 3 y 4), cargados en el Qdrant real con vectores falsos; pruebas en `tests/pipelines/test_rag_corpus.py`.
+- [x] Modelos de 4Geeks (2026-12-02): acceso en 4Geeks, "Mis recursos" → "Claves API para LLM"; `LLM_BASE_URL` = `https://llm.4geeks.ai/v1`; embeddings `madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b` (dimensión 1024) y generación `madrid-spain/openrouter/deepseek/deepseek-v4-flash`. Límite observado: 40 peticiones por minuto. La clave está solo en `services/api/.env`.
+- [x] Fase 1 en `data/process/rag.py`: preparar los documentos (chunking), guardar los vectores y `setup()` idempotente (IDs deterministas); pruebas en `tests/pipelines/test_rag_indexing.py`. Diseño (borrador): `docs/rag/rag-design.es.md`.
+- [x] `embed()` y la redacción: las dos llamadas escritas (API compatible con OpenAI, como la lección oficial de 4Geeks), con la clave protegida; `--list-models`; probadas contra un servidor falso (`tests/pipelines/test_rag_models.py`).
+- [x] Las dos llamadas probadas con el acceso real; `setup()` real: 13 puntos, y los mismos al repetirlo.
+- [x] Fase 2 en `data/pipelines/rag.py`: `retrieve()`, `generate_answer()` y `query()` con la voz y las reglas del enunciado.
+- [x] Umbral calibrado: `MIN_SCORE = 0.20` (30 preguntas; cómo, en `docs/rag/rag-design.es.md`, sección 5).
+- [x] Fase 3: `POST /knowledge/query` (`services/api/knowledge/`), con sesión; responde solo `{answer}`. Pruebas en `services/api/tests/test_knowledge.py`. Hoy responde 503: faltan los modelos y el umbral.
+- [x] Para usar esta rama en Docker hay que reconstruir (`docker compose up -d --build api worker qdrant`): una imagen anterior no arranca. Comprobado el 2026-12-03.
+- [x] Batería completa tras la Fase 3 (2026-11-29, copia limpia sin `.env`): 2083 pasan, 7 fallos esperados ya declarados, 18 omitidas por necesitar un PostgreSQL desechable; ningún fallo.
+- [x] Fase 4: página `/knowledge` del backoffice (carga, error, respuesta; modo claro y oscuro en esa página). Pruebas: 1017 de Jest, tipos y `next build`; redirección comprobada con una API falsa.
+- [x] Fase 5: `tests/pipelines/test_rag.py` (pruebas de `retrieve()` y `query()`, Qdrant simulado) pasa con `python -m pytest tests/pipelines/test_rag.py` en el entorno de la API (64 pruebas; también en un entorno nuevo, sin `.env` y sin red). Las de preparación e indexado, en `test_rag_indexing.py`.
+- [x] Fase 5b, la herramienta: `data/pipelines/rag_eval.py` (valida el archivo de preguntas y mide Recall@3), pruebas en `tests/pipelines/test_rag_eval.py`.
+- [x] Fase 5b, el archivo: `data/eval/test-queries.json` con 12 preguntas (4 documentos, 4 objeciones, las 2 de ejemplo), escritas antes de elegir modelo.
+- [x] Fase 5b: **Recall@3 = 100 %** (12 de 12, todas en primer lugar; objetivo 80 %).
+- [x] Fase 6, estructura: `docs/rag/rag-design.md` y `.es.md` (proceso con diagrama y pasos, chunking, embeddings), comprobados contra el código por `tests/pipelines/test_rag_design_doc.py`. Nueva opción `python -m data.process.rag --stats`.
+- [x] Fase 6: documento de diseño completo con los datos reales y los fallos observados.
+- [x] Revisión completa (2026-11-29): corregidos cuatro fallos (nota separada de su tabla al fragmentar; sin mensaje claro con Qdrant apagado, con un documento que no es UTF-8 o al no poder escribir el resultado de la evaluación). Creada `docs/company-knowledge-base/` con su explicación.
+- [x] Batería completa antes del Pull Request (2026-11-29, copia limpia sin `.env`, idéntica a los 51 archivos pendientes, un archivo de pruebas cada vez): 64 archivos, 2302 pruebas pasan, 7 fallos esperados ya declarados, 18 omitidas porque necesitan un PostgreSQL desechable; ningún fallo. Si cambia el código, hay que volver a pasarla.
+- [x] Commit profesional: `commits profesionales/10-add-a-sales-knowledge-base-with-rag.md` (falta anotar el número del Pull Request).
+- [x] `main` (con los PR de ventas #41 y #42) unido a la rama; notas de los tres proyectos conservadas.
+- [x] Revisión visual de la página en un navegador (2026-12-02, por el desarrollador, con la API de demostración sin base real ni modelos): modo claro, modo oscuro y el aviso de error con "Reintentar" se ven bien. Después se vio también una respuesta real del modelo en la página. Sin ver todavía: la pantalla de espera.
+- [x] Copia del trabajo guardada en GitHub (2026-12-01): commit y push de la rama `feature/rag-knowledge-base`, sin Pull Request.
+- [x] Respuestas reales revisadas (15 preguntas, 2026-12-02): cifras iguales a los documentos y ningún descuento. Fallos que siguen pasando a veces: aviso de búsquedas ejecutivas ofrecido a un director, garantía sin su condición, comentarios sobre otras firmas. Instrucciones del modelo ajustadas en `data/pipelines/rag.py`.
+- [x] Tras los cambios de las instrucciones y del umbral (2026-12-02): 381 pruebas RAG, 24 del endpoint, 19 del programador y ruff, todo correcto. La batería completa no se repitió: fuera de eso no cambió nada.
+- [x] Cambios guardados en GitHub (2026-12-02): commit y push de la rama, sin Pull Request.
+- [x] Tras unir `main` (2026-12-02): `tests/pipelines/conftest.py` deja fuera 4 archivos de pruebas RAG solo en el entorno de ventas (sin `qdrant-client`), para que `uv run pytest tests/pipelines` siga funcionando: 303 pasan, 1 omitida; la prueba del CI, 12 pasan. En el entorno de la API: 381 RAG, 24 del endpoint, 19 del programador.
+- [x] Pull Request `feat: rag knowledge base`: #43, hacia `main`.
+- [x] Revisión final punto por punto contra el enunciado y `Nexova-RAG.md` (2026-12-03): 391 pruebas RAG, endpoint y arranque, programador, prueba del CI, 1017 Jest, tipos y ruff, todo correcto.
+- [x] Ensayo desde una descarga limpia de la rama (2026-12-03): instrucciones seguidas paso a paso (pruebas, `setup()`, Recall@3, API, compilación de la página). Corregido: al pasar el límite de 40 peticiones por minuto, `setup()`, la evaluación y la pregunta por terminal esperan y reintentan. 391 pruebas RAG.
+- [x] Imagen Docker construida y probada (2026-12-03, proyecto aparte, desde una descarga limpia): la API arranca, se indexan 13 fragmentos, inicio de sesión y dos preguntas respondidas con los modelos reales; el worker carga. Para el primer usuario hay que rellenar `AUTH_INITIAL_EMAIL` / `AUTH_INITIAL_PASSWORD`.
+- [ ] Aprobación del tech lead y fusión (no fusionar antes).
+
 ## Evaluación formal del modelo de ventas (2026-11-27, rama `feature/regression-model-eval`)
 
 Reporte: [`data/eval/evaluation_report.es.md`](../data/eval/evaluation_report.es.md). La rama parte de `feature/sales-forecast-model`: fusionar primero ese PR.
@@ -14,7 +53,7 @@ Reporte: [`data/eval/evaluation_report.es.md`](../data/eval/evaluation_report.es
 - [x] Pruebas (`uv run pytest tests/pipelines`: 255 pasan).
 - [x] CI en cada Pull Request para la prueba del orden cronológico: `.github/workflows/sales-cv-chronological-order.yml`.
 - [x] Commits, push y Pull Request a `main`.
-- [ ] Revisión y merge (fusionar antes el PR del pronóstico de ventas).
+- [x] Aprobado y fusionado (PR #42, 2026-12-02), después del #41.
 - [ ] Decidir si se aplica la acción correctiva.
 
 ## Pronóstico de ventas (2026-11-26, rama `feature/sales-forecast-model`)
@@ -26,7 +65,7 @@ Briefing: [`BRIEFING_NEXOVA_SALES.md`](../BRIEFING_NEXOVA_SALES.md). Resultados 
 - [x] MSE, PSI, Gini y K² Score sobre 2024-2025, y gráfica con rango del 90 %: `sales_metrics.py`, `sales_evaluation.py`, `sales_range.py`, `sales_plot.py`.
 - [x] Script `scripts/train_sales_forecast.py` y pruebas en `tests/pipelines/test_sales_forecast_*.py` (`uv run pytest tests/pipelines`: 132 pasan).
 - [x] Entrega: commits, push y Pull Request a `main`.
-- [ ] Revisión del tech lead y merge (no fusionar antes).
+- [x] Aprobado y fusionado (PR #41, 2026-12-02).
 - [ ] Confirmar con el profesor qué métrica es el "K2 Score" (implementada la K² de D'Agostino-Pearson).
 - Limitación conocida: el PSI del reparto por líneas de negocio no se puede medir (el dataset solo trae `consolidated`).
 

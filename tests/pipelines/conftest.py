@@ -18,12 +18,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository r
 
 import pytest  # noqa: E402
 
-# This folder holds the tests of two projects. Those of the weekly performance pipeline need its libraries; the sales forecast has an environment of its own
-# (the ``uv`` project of the root of the repository) without them. There, and ONLY where they are missing, those files are not collected, and pytest says so
-# at the end: otherwise ``uv run pytest tests/pipelines`` would stop with import errors before running anything.
+# This folder holds the tests of three projects. Those of the weekly performance pipeline and of the knowledge base (RAG) need the libraries of services/api;
+# the sales forecast has an environment of its own (the ``uv`` project of the root of the repository) without them. There, and ONLY where they are missing,
+# those files are not collected, and pytest says so at the end: otherwise ``uv run pytest tests/pipelines`` would stop with import errors before running
+# anything. The RAG files are only left out in that environment: where the pipeline's libraries are installed, a missing ``qdrant_client`` makes them FAIL.
 WEEKLY_PIPELINE_TESTS = ["test_cli.py", "test_operations.py", "test_pipeline.py", "test_subflows.py", "test_verify_roles.py"]
 MISSING_FOR_THE_WEEKLY_PIPELINE = [name for name in ("prefect", "sqlalchemy") if importlib.util.find_spec(name) is None]
-collect_ignore = WEEKLY_PIPELINE_TESTS if MISSING_FOR_THE_WEEKLY_PIPELINE else []
+RAG_TESTS_THAT_NEED_QDRANT = ["test_rag.py", "test_rag_eval.py", "test_rag_indexing.py", "test_rag_models.py"]
+RAG_LEFT_OUT = RAG_TESTS_THAT_NEED_QDRANT if MISSING_FOR_THE_WEEKLY_PIPELINE and importlib.util.find_spec("qdrant_client") is None else []
+collect_ignore = [*(WEEKLY_PIPELINE_TESTS if MISSING_FOR_THE_WEEKLY_PIPELINE else []), *RAG_LEFT_OUT]
 
 
 def pytest_terminal_summary(terminalreporter):
@@ -31,6 +34,10 @@ def pytest_terminal_summary(terminalreporter):
         terminalreporter.write_line(
             f"NOT RUN here ({', '.join(MISSING_FOR_THE_WEEKLY_PIPELINE)} not installed): the {len(WEEKLY_PIPELINE_TESTS)} test files of the weekly performance "
             f"pipeline ({', '.join(WEEKLY_PIPELINE_TESTS)}). Run them with the environment of services/api.", yellow=True)
+    if RAG_LEFT_OUT:
+        terminalreporter.write_line(
+            f"NOT RUN here (qdrant_client not installed): {len(RAG_LEFT_OUT)} test files of the knowledge base ({', '.join(RAG_LEFT_OUT)}). "
+            "Run them with the environment of services/api.", yellow=True)
 
 
 @pytest.fixture(scope="session")
