@@ -75,3 +75,5 @@ Known limits
   be done with the account of the server is the server itself
 - The keys of the provider are read on every request (mcpauth)
 - Older than this work: many requests at once can fail on signed-in endpoints
+
+Pull request: #46
