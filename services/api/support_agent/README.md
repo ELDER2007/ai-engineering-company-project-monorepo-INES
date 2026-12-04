@@ -2,7 +2,7 @@
 
 _Versión en español: [README.es.md](./README.es.md)._
 
-The knowledge base (RAG) as an explicit graph, so that every answer can be explained: which steps ran, what each one produced and why that path was taken.
+The knowledge base (RAG) and live operational data as an explicit graph, so that every answer can be explained: which steps ran, what each one produced and why that path was taken.
 It writes no search and no generation of its own: it calls `retrieve()` and `generate_answer()` of [`data/pipelines/rag.py`](../../../data/pipelines/rag.py).
 
 **State of the work:** the graph, its traces and its checkpoints. The evals run against traces recorded with the real models. It is served at `POST /agent/query`.
@@ -13,23 +13,65 @@ It writes no search and no generation of its own: it calls `retrieve()` and `gen
 flowchart TD
   S([START]) --> Q[receive_question]
   Q -->|empty question| E([END])
-  Q -->|question| R[retrieve]
+  Q -->|question| C[choose_sources]
+  C -->|ticket| T[lookup_tickets]
+  C -->|stock| I[lookup_inventory]
+  C -->|knowledge| R[retrieve]
+  T -->|no data| TF[ticket_fallback]
+  I -->|no data| IF[inventory_fallback]
+  T --> I
+  T --> R
+  I --> R
   R -->|context found| G[generate_answer]
   R -->|nothing above the threshold| N[no_information]
-  G --> E
-  N --> E
+  T --> M[compose_answer]
+  I --> M
+  TF --> M
+  IF --> M
+  G -->|a tool was used| M
+  N -->|a tool was used| M
+  G -->|knowledge only| E
+  N -->|knowledge only| E
+  M --> E
 ```
 
-| Node | One job | Writes |
+Sources are consulted in this order, only when asked for: tickets, inventory, knowledge base. A fallback also goes on to the next source.
+
+| Node | One job |
+| --- | --- |
+| `receive_question` | Trim the question; an empty one stops here with an error |
+| `choose_sources` | Decide the sources and the input of each tool ([`routing.py`](./routing.py)) |
+| `lookup_tickets` / `lookup_inventory` | Call one tool |
+| `ticket_fallback` / `inventory_fallback` | Say honestly that the data could not be confirmed |
+| `retrieve` / `generate_answer` / `no_information` | The knowledge base, as in part 1 |
+| `compose_answer` | Put together what each source said (only when a tool was used) |
+
+**State** ([`state.py`](./state.py)): `question`, `sources`, `requests`, `reasons`, `tickets`, `inventory`, `context`, `answer`, `error`. No conversation history.
+
+## Who decides the source
+
+Rules on the words of the question ([`routing.py`](./routing.py)): free, the same every time, and the reasons go to the trace. A ticket number (`NXV-000054`,
+`ticket 482`) or words like incidencia ask the ticket tool; stock, existencias or unidades ask the inventory; words of policy next to them add the knowledge
+base; anything else goes to the knowledge base. **Limit:** a way of asking the rules do not foresee goes to the knowledge base.
+
+## Tools: live data, read only
+
+| | Tickets | Inventory |
 | --- | --- | --- |
-| `receive_question` | Trim the question; an empty one stops here with an error | `question`, `error` |
-| `retrieve` | `retrieve()` of the RAG, with its minimum similarity | `context` |
-| `generate_answer` | `generate_answer(question, context)` with that context; it searches nothing | `answer` |
-| `no_information` | Say there is no information, **without calling a model** | `answer` |
+| Code | [`tools/tickets.py`](./tools/tickets.py) | [`tools/inventory.py`](./tools/inventory.py) |
+| Reads | `get_incident` / `list_incidents` of the incident manager | `list_assets` of the inventory manager |
+| Input → output ([`tools/contracts.py`](./tools/contracts.py)) | `TicketQuery` → `TicketResult` | `InventoryQuery` → `InventoryResult` |
+| Timeout | 3 s | 5 s |
 
-**State** ([`state.py`](./state.py)): `question`, `context`, `answer`, `error`. No conversation history: each question is answered on its own.
+They are called **in-process** through the service layer (same package), so no token is stored; the endpoint of the agent requires a session, and both
+services let any signed-in user read. They never write. A ticket carries only the fields of the incident list (no description, customer or email). A failure,
+a timeout or something that does not exist is an outcome, and the graph takes its fallback: **no state or stock is ever invented**. What the tools say is
+written from their fields ([`messages.py`](./messages.py)), not by a model.
 
-**Difference with `POST /knowledge/query`:** when nothing is found, that endpoint asks the model to say so; the graph answers with a fixed sentence.
+Asked to change or delete something ("cierra el ticket…"), the agent says it can only read, that nothing was modified, and gives the current data.
+
+When a question needs a tool **and** the knowledge base, the model is told that the live part is already answered: without that note the real model wrote that
+it had no information about the ticket, right under its state.
 
 ## Compiled before it runs
 
@@ -39,7 +81,7 @@ accepts the last three on its own, so they are checked in [`graph.py`](./graph.p
 
 ## Traces
 
-Every run leaves a JSON file: run id, time, question, status (`answered`, `no_information`, `rejected`, `failed`), the answer and, for each node in order, what
+Every run leaves a JSON file: run id, time, question, status (`answered`, `no_information`, `fallback`, `rejected`, `failed`), the sources used in order (`sources_used`), the answer and, for each node in order, what
 it produced (of each fragment: document, section, position and text), how long it took and its error. A failed run says which node failed and why, without
 internal details. The files are outside git and readable by their owner only, because they hold the question asked.
 
@@ -74,13 +116,16 @@ uv run --env-file .env python -m support_agent --resume <run id>
 
 ## Evals
 
-Six cases ([`agent_eval_cases.json`](../../../tests/pipelines/agent_eval_cases.json)), written before any answer: a price, the replacement guarantee, a discount
-request, a delivery time, a question outside the knowledge base and an empty question. They run against **recorded traces** of the real agent, never live:
+Twelve cases ([`agent_eval_cases.json`](../../../tests/pipelines/agent_eval_cases.json)), written before any answer. They run against **recorded traces** of the
+real agent, never live:
 
-- **path**: the nodes that ran, in order, and that nothing was generated without a retrieval before it;
-- **grounding** (the briefing): the expected fact is in the answer, it came from the expected document, no figure appears that is not in the retrieved
-  fragments or in the question, no discount is offered, times are given as averages;
-- **up to date**: a trace recorded with other instructions, threshold, documents or graph fails and has to be recorded again.
+- **routing**: tool only (ticket; inventory), knowledge base only, both, and the incident manager unavailable; the nodes that ran and `sources_used`, in order;
+- **grounding**: the expected fact from the expected document; every ticket told with the state the manager gave and every product with its stock; no figure
+  that is not in the fragments, the live data or the question; no discount offered; times as averages;
+- **up to date**: a trace recorded with other instructions, threshold, documents, rules or graph fails and has to be recorded again.
+
+To record, the incident and inventory managers need their data (tickets: `scripts/seed_incidents.py`). The run with the incident manager unavailable is made
+with a damaged throw-away data file: the real service failing, the real data untouched.
 
 ```bash
 python -m pytest tests/pipelines/test_agent_evals.py                        # one command, from the repository root

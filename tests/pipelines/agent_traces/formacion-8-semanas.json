@@ -1,15 +1,15 @@
 {
   "case": "formacion-8-semanas",
-  "fingerprint": "e86da2748e86ab7a",
-  "run_id": "c26a5e8542604e8bbbc02d89d3c5c341",
-  "started_at": "2026-12-03T01:33:35.814919+00:00",
+  "fingerprint": "f42c55b9ec7f68f9",
+  "run_id": "4630df7739a7482d950cdc1c81e9746c",
+  "started_at": "2026-12-03T16:16:02.685562+00:00",
   "resumed_at": [],
   "question": "¿Cuánto cuesta un programa de formación de 8 semanas?",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "seconds": 0.014,
+      "seconds": 0.003,
       "produced": {
         "question": "¿Cuánto cuesta un programa de formación de 8 semanas?"
       },
@@ -17,8 +17,23 @@
     },
     {
       "order": 2,
+      "node": "choose_sources",
+      "seconds": 0.003,
+      "produced": {
+        "sources": [
+          "rag"
+        ],
+        "requests": {},
+        "reasons": [
+          "no pide datos en vivo: base de conocimiento"
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 3,
       "node": "retrieve",
-      "seconds": 2.675,
+      "seconds": 3.727,
       "produced": {
         "context": [
           {
@@ -50,21 +65,24 @@
       "error": null
     },
     {
-      "order": 3,
+      "order": 4,
       "node": "generate_answer",
-      "seconds": 2.672,
+      "seconds": 3.938,
       "produced": {
-        "answer": "El programa de formación de 8 semanas tiene un precio desde 6.200 USD para grupos de hasta 15 personas. Si tu grupo es más grande, necesitamos hacer una cotización personalizada.\n\nFuente: pricing-model, sección Formación corporativa."
+        "answer": "El programa de formación de 8 semanas parte desde 6.200 USD para grupos de hasta 15 personas. ¿Te parece bien ese presupuesto o necesitas una cotización para un grupo más grande?\n\nFuente: pricing-model, sección Formación corporativa."
       },
       "error": null
     }
   ],
   "status": "answered",
-  "answer": "El programa de formación de 8 semanas tiene un precio desde 6.200 USD para grupos de hasta 15 personas. Si tu grupo es más grande, necesitamos hacer una cotización personalizada.\n\nFuente: pricing-model, sección Formación corporativa.",
+  "answer": "El programa de formación de 8 semanas parte desde 6.200 USD para grupos de hasta 15 personas. ¿Te parece bien ese presupuesto o necesitas una cotización para un grupo más grande?\n\nFuente: pricing-model, sección Formación corporativa.",
   "error": null,
   "settings": {
     "min_score": 0.2,
     "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
     "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
-  }
+  },
+  "sources_used": [
+    "rag"
+  ]
 }

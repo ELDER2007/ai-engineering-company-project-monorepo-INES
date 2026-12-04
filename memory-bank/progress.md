@@ -2,6 +2,25 @@
 
 # Progress — Nexova
 
+## Agente con herramientas, parte 2 de 2 (2026-12-03, rama `feature/langgraph-external-tools`)
+
+La rama parte de `feature/langgraph-agent-base`: fusionar antes los PR #43 y #44.
+
+- [x] Gestor de incidentes e inventario comprobados en local (API de demostración, histórico cargado con `scripts/seed_incidents.py`).
+- [x] Herramientas de tickets e inventario (solo lectura, en proceso, contrato tipado, timeout 3 s y 5 s) en `services/api/support_agent/tools/`.
+- [x] El agente decide las fuentes (`routing.py`), con fallback honesto, composición de la respuesta y `sources_used` en la traza.
+- [x] Pruebas en `tests/pipelines/test_agent_tools.py`.
+- [x] Trazas de las evals regrabadas con los modelos reales; las 28 pruebas de evals pasan.
+- [x] Probado con el modelo real: en preguntas mixtas se contradecía ("no tengo información sobre el ticket" bajo su estado); corregido y comprobado.
+- [x] 5 evals nuevos (solo tool ticket e inventario, solo RAG, ambos, incidentes no disponible); 11 casos grabados con los modelos reales; 45 pruebas de evals pasan.
+- [x] Una eval detectó que el modelo reformulaba la condición de la garantía ("que tengan que ver con"): se ajustó la instrucción en `data/pipelines/rag.py` y se grabó todo de nuevo.
+- [x] Si piden cambiar o borrar un ticket o stock, el agente avisa de que solo consulta (pedido por el desarrollador); eval `pide-cambiar-ticket`; 12 trazas regrabadas, 48 pruebas de evals pasan.
+- [x] Batería completa de la versión final (2026-12-03): 2482 pasan en el entorno de la API y 255 del proyecto de ventas en el de la raíz; 0 fallos; 18 omitidas por necesitar un PostgreSQL desechable.
+- [x] Commit profesional `commits profesionales/12-give-the-support-agent-live-tools.md` (falta anotar el número del Pull Request).
+- [x] Los 9 criterios de "Qué vamos a evaluar" comprobados uno a uno sobre el código (2026-12-03): cumplidos.
+- [x] Commit y subida de la rama (2026-12-04).
+- [ ] Pull Request propio con la etiqueta `langgraph-external-tools`.
+
 ## Agente de soporte con LangGraph, parte 1 de 2 (2026-12-03, rama `feature/langgraph-agent-base`)
 
 La rama parte de `feature/rag-knowledge-base`: fusionar primero el PR #43.

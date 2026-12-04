@@ -2,7 +2,7 @@
 
 _English version: [README.md](./README.md)._
 
-La base de conocimiento (RAG) como un grafo explícito, para poder explicar cada respuesta: qué pasos se ejecutaron, qué produjo cada uno y por qué se tomó
+La base de conocimiento (RAG) y los datos operativos en vivo como un grafo explícito, para poder explicar cada respuesta: qué pasos se ejecutaron, qué produjo cada uno y por qué se tomó
 ese camino. No tiene búsqueda ni generación propias: llama a `retrieve()` y `generate_answer()` de [`data/pipelines/rag.py`](../../../data/pipelines/rag.py).
 
 **Estado del trabajo:** el grafo, sus trazas y sus puntos de guardado (checkpoints). Las evaluaciones corren contra trazas grabadas con los modelos reales. Se sirve en `POST /agent/query`.
@@ -13,23 +13,66 @@ ese camino. No tiene búsqueda ni generación propias: llama a `retrieve()` y `g
 flowchart TD
   S([START]) --> Q[receive_question]
   Q -->|pregunta vacía| E([END])
-  Q -->|hay pregunta| R[retrieve]
+  Q -->|hay pregunta| C[choose_sources]
+  C -->|ticket| T[lookup_tickets]
+  C -->|stock| I[lookup_inventory]
+  C -->|conocimiento| R[retrieve]
+  T -->|sin datos| TF[ticket_fallback]
+  I -->|sin datos| IF[inventory_fallback]
+  T --> I
+  T --> R
+  I --> R
   R -->|hay contexto| G[generate_answer]
   R -->|nada supera el umbral| N[no_information]
-  G --> E
-  N --> E
+  T --> M[compose_answer]
+  I --> M
+  TF --> M
+  IF --> M
+  G -->|se usó una herramienta| M
+  N -->|se usó una herramienta| M
+  G -->|solo conocimiento| E
+  N -->|solo conocimiento| E
+  M --> E
 ```
 
-| Nodo | Un solo trabajo | Escribe |
+Las fuentes se consultan en este orden, solo si se piden: tickets, inventario, base de conocimiento. Tras un fallback se sigue con la fuente siguiente.
+
+| Nodo | Un solo trabajo |
+| --- | --- |
+| `receive_question` | Limpiar la pregunta; si está vacía, se para aquí con un error |
+| `choose_sources` | Decidir las fuentes y la entrada de cada herramienta ([`routing.py`](./routing.py)) |
+| `lookup_tickets` / `lookup_inventory` | Llamar a una herramienta |
+| `ticket_fallback` / `inventory_fallback` | Decir con honestidad que no se pudo confirmar el dato |
+| `retrieve` / `generate_answer` / `no_information` | La base de conocimiento, como en la parte 1 |
+| `compose_answer` | Juntar lo que dijo cada fuente (solo si se usó una herramienta) |
+
+**Estado** ([`state.py`](./state.py)): `question`, `sources`, `requests`, `reasons`, `tickets`, `inventory`, `context`, `answer`, `error`. Sin historial.
+
+## Quién decide la fuente
+
+Reglas sobre las palabras de la pregunta ([`routing.py`](./routing.py)): sin coste, siempre iguales, y los motivos quedan en la traza. Un número de ticket
+(`NXV-000054`, `ticket 482`) o palabras como incidencia consultan la herramienta de tickets; stock, existencias o unidades, el inventario; palabras de política
+junto a ellas añaden la base de conocimiento; lo demás va a la base de conocimiento. **Límite:** una forma de preguntar que las reglas no prevén va a la base
+de conocimiento.
+
+## Herramientas: datos en vivo, solo lectura
+
+| | Tickets | Inventario |
 | --- | --- | --- |
-| `receive_question` | Limpiar la pregunta; si está vacía, se para aquí con un error | `question`, `error` |
-| `retrieve` | El `retrieve()` del RAG, con su similitud mínima | `context` |
-| `generate_answer` | `generate_answer(question, context)` con ese contexto; no busca nada | `answer` |
-| `no_information` | Decir que no hay información, **sin llamar a ningún modelo** | `answer` |
+| Código | [`tools/tickets.py`](./tools/tickets.py) | [`tools/inventory.py`](./tools/inventory.py) |
+| Lee | `get_incident` / `list_incidents` del gestor de incidentes | `list_assets` del gestor de inventario |
+| Entrada → salida ([`tools/contracts.py`](./tools/contracts.py)) | `TicketQuery` → `TicketResult` | `InventoryQuery` → `InventoryResult` |
+| Timeout | 3 s | 5 s |
 
-**Estado** ([`state.py`](./state.py)): `question`, `context`, `answer`, `error`. Sin historial de conversación: cada pregunta se responde por separado.
+Se llaman **en el mismo proceso** a través de su capa de servicio (mismo paquete), así que no se guarda ningún token; el endpoint del agente exige sesión y
+ambos servicios dejan leer a cualquier usuario con sesión. Nunca escriben. Un ticket lleva solo los campos del listado de incidentes (sin descripción, cliente
+ni correo). Un fallo, un timeout o algo que no existe es un resultado, y el grafo toma su fallback: **nunca se inventa un estado ni un stock**. Lo que dicen las
+herramientas se redacta a partir de sus campos ([`messages.py`](./messages.py)), no lo escribe un modelo.
 
-**Diferencia con `POST /knowledge/query`:** cuando no se encuentra nada, ese endpoint pide al modelo que lo diga; el grafo contesta con una frase fija.
+Si piden cambiar o borrar algo ("cierra el ticket…"), el agente dice que solo puede consultar, que no se ha modificado nada, y da el dato actual.
+
+Cuando una pregunta necesita una herramienta **y** la base de conocimiento, al modelo se le indica que la parte en vivo ya está contestada: sin esa nota, el
+modelo real escribía que no tenía información sobre el ticket justo debajo de su estado.
 
 ## Se compila antes de ejecutarse
 
@@ -39,7 +82,7 @@ acepta los tres últimos, así que se comprueban en [`graph.py`](./graph.py). Al
 
 ## Trazas
 
-Cada corrida deja un archivo JSON: identificador, hora, pregunta, estado (`answered`, `no_information`, `rejected`, `failed`), la respuesta y, por cada nodo en
+Cada corrida deja un archivo JSON: identificador, hora, pregunta, estado (`answered`, `no_information`, `fallback`, `rejected`, `failed`), las fuentes usadas en orden (`sources_used`), la respuesta y, por cada nodo en
 orden, lo que produjo (de cada fragmento: documento, sección, posición y texto), cuánto tardó y su error. Una corrida fallida dice qué nodo falló y por qué,
 sin detalles internos. Los archivos quedan fuera de git y solo los puede leer su dueño, porque contienen la pregunta.
 
@@ -76,14 +119,17 @@ uv run --env-file .env python -m support_agent --resume <identificador>
 
 ## Evaluaciones
 
-Seis casos ([`agent_eval_cases.json`](../../../tests/pipelines/agent_eval_cases.json)), escritos antes de ver ninguna respuesta: un precio, la garantía de
-reemplazo, una petición de descuento, un plazo, una pregunta fuera de la base de conocimiento y una pregunta vacía. Corren contra **trazas grabadas** del
-agente real, nunca en vivo:
+Doce casos ([`agent_eval_cases.json`](../../../tests/pipelines/agent_eval_cases.json)), escritos antes de ver ninguna respuesta. Corren contra **trazas
+grabadas** del agente real, nunca en vivo:
 
-- **camino**: los nodos que se ejecutaron, en orden, y que no se generó nada sin una búsqueda previa;
-- **anclaje** (el briefing): el dato esperado está en la respuesta, vino del documento esperado, no aparece ninguna cifra que no esté en los fragmentos
-  recuperados o en la pregunta, no se ofrece ningún descuento y los plazos se dan como promedios;
-- **vigencia**: una traza grabada con otras instrucciones, umbral, documentos o grafo falla y hay que volver a grabarla.
+- **enrutamiento**: solo herramienta (ticket; inventario), solo base de conocimiento, ambas, y el gestor de incidentes no disponible; los nodos ejecutados y
+  `sources_used`, en orden;
+- **anclaje**: el dato esperado del documento esperado; cada ticket con el estado que dio el gestor y cada producto con su stock; ninguna cifra que no esté en
+  los fragmentos, en los datos en vivo o en la pregunta; sin ofrecer descuentos; plazos como promedios;
+- **vigencia**: una traza grabada con otras instrucciones, umbral, documentos, reglas o grafo falla y hay que volver a grabarla.
+
+Para grabar, los gestores de incidentes e inventario necesitan sus datos (tickets: `scripts/seed_incidents.py`). La corrida con el gestor de incidentes no
+disponible se hace con un archivo de datos temporal y dañado: el servicio real fallando, sin tocar los datos reales.
 
 ```bash
 python -m pytest tests/pipelines/test_agent_evals.py                        # un solo comando, desde la raíz del repositorio
