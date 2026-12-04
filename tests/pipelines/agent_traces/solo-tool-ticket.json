@@ -1,0 +1,85 @@
+{
+  "case": "solo-tool-ticket",
+  "fingerprint": "f42c55b9ec7f68f9",
+  "run_id": "9015dec225844ef8abfee88d589eaa07",
+  "started_at": "2026-12-04T19:55:56.834840+00:00",
+  "resumed_at": [],
+  "question": "¿En qué estado está el ticket NXV-000054?",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "seconds": 0.002,
+      "produced": {
+        "question": "¿En qué estado está el ticket NXV-000054?"
+      },
+      "error": null
+    },
+    {
+      "order": 2,
+      "node": "choose_sources",
+      "seconds": 0.003,
+      "produced": {
+        "sources": [
+          "tickets"
+        ],
+        "requests": {
+          "tickets": {
+            "ticket_ids": [
+              "NXV-000054"
+            ]
+          }
+        },
+        "reasons": [
+          "menciona el ticket NXV-000054"
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 3,
+      "node": "lookup_tickets",
+      "seconds": 1.182,
+      "produced": {
+        "tickets": {
+          "outcome": "found",
+          "tickets": [
+            {
+              "id": "NXV-000054",
+              "title": "User unable to log in after password reset",
+              "category": "TECHNICAL",
+              "status": "open",
+              "origin": "customer",
+              "branch": "central",
+              "created_at": "2024-01-31T00:00:00Z",
+              "updated_at": "2024-01-31T00:00:00Z"
+            }
+          ],
+          "missing": [],
+          "total": 1
+        }
+      },
+      "error": null
+    },
+    {
+      "order": 4,
+      "node": "compose_answer",
+      "seconds": 0.002,
+      "produced": {
+        "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset"
+      },
+      "error": null
+    }
+  ],
+  "status": "answered",
+  "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset",
+  "error": null,
+  "settings": {
+    "min_score": 0.2,
+    "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
+    "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
+  },
+  "sources_used": [
+    "tickets"
+  ]
+}

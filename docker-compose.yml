@@ -19,6 +19,8 @@ services:
       # The queue of the asynchronous tasks (DEV-55). The API only needs it when someone enqueues a task: it does NOT depend_on redis,
       # and it starts (and serves everything else) without it. Inside the network the host is the service name, never localhost.
       REDIS_URL: ${REDIS_URL_DOCKER:-redis://redis:6379/0}
+      # The vector database of the knowledge base (RAG). As with Redis, the API does not depend_on it and starts without it.
+      QDRANT_URL: ${QDRANT_URL_DOCKER:-http://qdrant:6333}
     volumes:
       - ./services/api:/app/services/api
     ports:
@@ -124,6 +126,24 @@ services:
     networks: [nexova-net]
     restart: unless-stopped
 
+  # ---- Knowledge base (RAG): Qdrant, the vector database that finds the fragments of the company documents by meaning ----
+  # Only this service: `docker compose up -d qdrant`. Web panel: http://localhost:6333/dashboard. Why it is set up like this: services/README.md
+  qdrant:
+    image: qdrant/qdrant:v1.20.2  # the official image, on the same minor version as qdrant-client (services/api/uv.lock)
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"  # it sends no usage statistics
+    ports:
+      - "127.0.0.1:${QDRANT_PORT:-6333}:6333"  # only this machine: Qdrant has no password here, it must never be reachable from outside
+    volumes:
+      - qdrant-data:/qdrant/storage  # the index survives a restart or a rebuild of the container
+    networks: [nexova-net]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", ":> /dev/tcp/127.0.0.1/6333"]  # the image has neither curl nor wget: is the port accepting connections?
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   # Nightly job (ticket DEV-53): a container of its OWN that runs scripts/nightly_export.py every night at 02:00 UTC (infra/scheduler/crontab).
   # It is OFF by default: a plain `docker compose up` does not start it (it starts the application and its task queue). To start it:
   #   docker compose --profile scheduler up -d scheduler
@@ -147,6 +167,7 @@ services:
 
 volumes:
   redis-data:
+  qdrant-data:
 
 networks:
   nexova-net:

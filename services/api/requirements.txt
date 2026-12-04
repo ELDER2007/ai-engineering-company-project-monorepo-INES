@@ -15,4 +15,8 @@ pandas>=2.2
 prefect>=3.9.2  # 3.9.2 declares fastapi<0.151; an older Prefect breaks with the newest FastAPI (Body(min_items=...)) when it starts its server
 celery[redis]>=5.5
 flower>=2.0
+qdrant-client>=1.20.0  # the vector database of the knowledge base (RAG)
+langgraph>=1.2.25  # the graph of the knowledge base agent
+langgraph-checkpoint-sqlite>=3.1.3  # the checkpoints of that graph, on disk
+langchain-mcp-adapters>=0.3.2  # the agent is a client of the company tools MCP server (mcps/)
 -e ../../packages/shared/incidents_analyzer
