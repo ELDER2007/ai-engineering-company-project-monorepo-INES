@@ -67,3 +67,5 @@ Known limits
 - A lookup that times out is left to finish in its own thread
 - The model may still add a sentence of its own
 - Older than this work: many requests at once can fail on signed-in endpoints
+
+Pull request: #45

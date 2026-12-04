@@ -19,7 +19,8 @@ La rama parte de `feature/langgraph-agent-base`: fusionar antes los PR #43 y #44
 - [x] Commit profesional `commits profesionales/12-give-the-support-agent-live-tools.md` (falta anotar el número del Pull Request).
 - [x] Los 9 criterios de "Qué vamos a evaluar" comprobados uno a uno sobre el código (2026-12-03): cumplidos.
 - [x] Commit y subida de la rama (2026-12-04).
-- [ ] Pull Request propio con la etiqueta `langgraph-external-tools`.
+- [x] Pull Request #45 en el repositorio propio, con la etiqueta `langgraph-external-tools`, las dos trazas y el resultado de las evals (2026-12-04).
+- [ ] Aprobación del tech lead y fusión, en orden: #43, #44 y #45.
 
 ## Agente de soporte con LangGraph, parte 1 de 2 (2026-12-03, rama `feature/langgraph-agent-base`)
 
