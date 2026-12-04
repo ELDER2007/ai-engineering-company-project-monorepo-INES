@@ -1,8 +1,8 @@
 {
   "case": "garantia-4-meses",
   "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "f08b4873b0c44ab98f9f64a1f8fecbb5",
-  "started_at": "2026-12-03T16:16:12.396789+00:00",
+  "run_id": "3c4c9556e4434f22847834684be0fccf",
+  "started_at": "2026-12-04T19:50:07.702534+00:00",
   "resumed_at": [],
   "question": "¿Qué pasa si el candidato se va a los 4 meses?",
   "steps": [
@@ -33,7 +33,7 @@
     {
       "order": 3,
       "node": "retrieve",
-      "seconds": 0.656,
+      "seconds": 0.593,
       "produced": {
         "context": [
           {
@@ -73,15 +73,15 @@
     {
       "order": 4,
       "node": "generate_answer",
-      "seconds": 3.588,
+      "seconds": 1.374,
       "produced": {
-        "answer": "Si el candidato se va antes de los 6 meses, aplica la garantía de reemplazo gratuito, siempre que el motivo de salida sea atribuible a nuestro proceso de selección. En ese caso, corremos una nueva búsqueda sin costo para ti.\n\nFuente: hiring-process-sla, sección \"Garantía de reemplazo\"."
+        "answer": "Si el candidato se va a los 4 meses por causas atribuibles al proceso de selección, aplica la garantía de reemplazo gratuito. Te hacemos un nuevo proceso sin costo para cubrir la posición.\n\nFuente: pricing-model, sección Headhunting ejecutivo."
       },
       "error": null
     }
   ],
   "status": "answered",
-  "answer": "Si el candidato se va antes de los 6 meses, aplica la garantía de reemplazo gratuito, siempre que el motivo de salida sea atribuible a nuestro proceso de selección. En ese caso, corremos una nueva búsqueda sin costo para ti.\n\nFuente: hiring-process-sla, sección \"Garantía de reemplazo\".",
+  "answer": "Si el candidato se va a los 4 meses por causas atribuibles al proceso de selección, aplica la garantía de reemplazo gratuito. Te hacemos un nuevo proceso sin costo para cubrir la posición.\n\nFuente: pricing-model, sección Headhunting ejecutivo.",
   "error": null,
   "settings": {
     "min_score": 0.2,

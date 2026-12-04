@@ -1,8 +1,8 @@
 {
   "case": "solo-tool-ticket",
   "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "6b9a984a6a75423dbb211e340d934d4d",
-  "started_at": "2026-12-03T16:16:35.916142+00:00",
+  "run_id": "9015dec225844ef8abfee88d589eaa07",
+  "started_at": "2026-12-04T19:55:56.834840+00:00",
   "resumed_at": [],
   "question": "¿En qué estado está el ticket NXV-000054?",
   "steps": [
@@ -39,7 +39,7 @@
     {
       "order": 3,
       "node": "lookup_tickets",
-      "seconds": 0.346,
+      "seconds": 1.182,
       "produced": {
         "tickets": {
           "outcome": "found",

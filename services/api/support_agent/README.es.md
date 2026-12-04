@@ -41,7 +41,7 @@ Las fuentes se consultan en este orden, solo si se piden: tickets, inventario, b
 | --- | --- |
 | `receive_question` | Limpiar la pregunta; si está vacía, se para aquí con un error |
 | `choose_sources` | Decidir las fuentes y la entrada de cada herramienta ([`routing.py`](./routing.py)) |
-| `lookup_tickets` / `lookup_inventory` | Llamar a una herramienta |
+| `lookup_tickets` / `lookup_inventory` | Llamar a una herramienta (tickets: como cliente del servidor MCP) |
 | `ticket_fallback` / `inventory_fallback` | Decir con honestidad que no se pudo confirmar el dato |
 | `retrieve` / `generate_answer` / `no_information` | La base de conocimiento, como en la parte 1 |
 | `compose_answer` | Juntar lo que dijo cada fuente (solo si se usó una herramienta) |
@@ -59,15 +59,29 @@ de conocimiento.
 
 | | Tickets | Inventario |
 | --- | --- | --- |
-| Código | [`tools/tickets.py`](./tools/tickets.py) | [`tools/inventory.py`](./tools/inventory.py) |
-| Lee | `get_incident` / `list_incidents` del gestor de incidentes | `list_assets` del gestor de inventario |
+| Código | [`tools/tickets.py`](./tools/tickets.py) + [`tools/mcp_client.py`](./tools/mcp_client.py) | [`tools/inventory.py`](./tools/inventory.py) |
+| Lee | `get_incident` / `list_incidents` del [servidor MCP de herramientas](../../../mcps/company-tools-mcp/README.es.md) | `list_assets` del gestor de inventario, en el mismo proceso |
 | Entrada → salida ([`tools/contracts.py`](./tools/contracts.py)) | `TicketQuery` → `TicketResult` | `InventoryQuery` → `InventoryResult` |
-| Timeout | 3 s | 5 s |
+| Timeout | 6 s | 5 s |
 
-Se llaman **en el mismo proceso** a través de su capa de servicio (mismo paquete), así que no se guarda ningún token; el endpoint del agente exige sesión y
-ambos servicios dejan leer a cualquier usuario con sesión. Nunca escriben. Un ticket lleva solo los campos del listado de incidentes (sin descripción, cliente
-ni correo). Un fallo, un timeout o algo que no existe es un resultado, y el grafo toma su fallback: **nunca se inventa un estado ni un stock**. Lo que dicen las
-herramientas se redacta a partir de sus campos ([`messages.py`](./messages.py)), no lo escribe un modelo.
+**Los tickets pasan por MCP, y solo por ahí.** El agente es cliente del servidor (`langchain-mcp-adapters`, Streamable HTTP): pide al proveedor OAuth un token con
+sus propias credenciales de cliente, solo para `incidents:read` (así el servidor ni siquiera le ofrece las herramientas que escriben), carga las herramientas
+que el servidor le ofrece y las llama. La antigua lectura directa del gestor de incidentes se eliminó. El inventario se sigue llamando en el mismo proceso por
+su capa de servicio.
+
+| Variable del agente (entorno de la API) | Qué es |
+| --- | --- |
+| `MCP_SERVER_URL` | Dónde responde el servidor MCP, terminada en `/mcp` |
+| `MCP_AUTH_ISSUER`, `MCP_AUTH_ISSUER_TYPE` | El proveedor OAuth (`oidc` por defecto, u `oauth`) |
+| `MCP_CLIENT_ID`, `MCP_CLIENT_SECRET` | La aplicación del agente en ese proveedor. Nunca en el repositorio |
+| `MCP_RESOURCE_URL` | Audiencia del token, la dirección pública del servidor (por defecto `MCP_SERVER_URL`) |
+
+Están en [`.env.example`](../.env.example). Sin ellas, o si el servidor no responde o rechaza el token, una pregunta sobre un ticket recibe el fallback honesto («No pude confirmar…») y el registro dice
+por qué, sin direcciones ni tokens. Solo https (http en la misma máquina).
+
+Ambas herramientas solo leen. Un ticket lleva solo los campos del listado de incidentes (sin descripción, cliente ni correo). Un fallo, un timeout o algo que no
+existe es un resultado, y el grafo toma su fallback: **nunca se inventa un estado ni un stock**. Lo que dicen las herramientas se redacta a partir de sus campos
+([`messages.py`](./messages.py)), no lo escribe un modelo.
 
 Si piden cambiar o borrar algo ("cierra el ticket…"), el agente dice que solo puede consultar, que no se ha modificado nada, y da el dato actual.
 
@@ -128,8 +142,9 @@ grabadas** del agente real, nunca en vivo:
   los fragmentos, en los datos en vivo o en la pregunta; sin ofrecer descuentos; plazos como promedios;
 - **vigencia**: una traza grabada con otras instrucciones, umbral, documentos, reglas o grafo falla y hay que volver a grabarla.
 
-Para grabar, los gestores de incidentes e inventario necesitan sus datos (tickets: `scripts/seed_incidents.py`). La corrida con el gestor de incidentes no
-disponible se hace con un archivo de datos temporal y dañado: el servicio real fallando, sin tocar los datos reales.
+Para grabar, la API y el servidor MCP tienen que estar encendidos (variables de arriba) y los gestores de incidentes e inventario necesitan sus datos (tickets:
+`scripts/seed_incidents.py`). La corrida con el gestor de incidentes no disponible se hace apuntando el agente, solo en esa corrida, a una dirección donde no
+responde ningún servidor MCP. Las trazas del repositorio se grabaron con los tickets pasando por el servidor MCP, con un proveedor OAuth inventado en la máquina que grabó.
 
 ```bash
 python -m pytest tests/pipelines/test_agent_evals.py                        # un solo comando, desde la raíz del repositorio

@@ -1,12 +1,15 @@
 """The tools of the support agent (live data) and how the graph routes to them.
 
-The tools run against the REAL service layers of the incident and inventory managers, over throw-away data (a temporary TinyDB file and a temporary
-SQLite database): never the data of the repository, never a real database. The models of the RAG are replaced.
+The ticket tool runs against the REAL company tools MCP server and company API (``mcp_stack.py``), the inventory tool against the REAL service layer of the
+inventory manager; all over throw-away data, never the data of the repository or a real database. The models of the RAG are replaced.
 """
 
 from __future__ import annotations
 
 import ast
+import asyncio
+import logging
+import re
 import sys
 import time
 from pathlib import Path
@@ -17,7 +20,8 @@ sys.path.append(str(Path(__file__).resolve().parents[2] / "services" / "api"))
 
 from data.pipelines import rag as pipeline  # noqa: E402
 from support_agent import messages, routing, trace  # noqa: E402
-from support_agent.tools import inventory, tickets  # noqa: E402
+from mcp_stack import running_stack  # noqa: E402
+from support_agent.tools import inventory, mcp_client, tickets  # noqa: E402
 from support_agent.tools.contracts import InventoryQuery, Ticket, TicketQuery  # noqa: E402
 
 
@@ -28,22 +32,29 @@ def throw_away(tmp_path, monkeypatch):
         monkeypatch.setenv(name, "")
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("AGENT_TRACE_DIR", str(tmp_path / "traces"))
+    for name in ("MCP_SERVER_URL", "MCP_AUTH_ISSUER", "MCP_AUTH_ISSUER_TYPE", "MCP_CLIENT_ID", "MCP_CLIENT_SECRET", "MCP_RESOURCE_URL"):
+        monkeypatch.delenv(name, raising=False)  # never the settings of whoever runs the tests
+    mcp_client.forget_tokens()
+
+
+@pytest.fixture(scope="module")
+def company(tmp_path_factory):
+    """The company API and the MCP server, with three tickets created through the API."""
+    with running_stack(tmp_path_factory.mktemp("company")) as stack:
+        ids = []
+        for title, category in (("No puedo entrar", "ACCESS"), ("Factura duplicada", "BILLING"), ("Cobro erróneo", "BILLING")):
+            made = stack["direct"].post("/api/incidents", json={"title": title, "description": "Descripción privada del cliente", "category": category, "origin": "internal", "branch": "Valencia"})
+            assert made.status_code == 201, made.text
+            ids.append(made.json()["id"])
+        yield {**stack, "ids": ids, "file": stack["data"] / "incidents" / "db.json"}
 
 
 @pytest.fixture
-def incidents(monkeypatch, tmp_path):
-    """The real incident manager over a temporary file, with three tickets created through its own service."""
-    from incidents import incident_schemas as schemas
-    from incidents import incident_service as service
-    from incidents import incident_store as store
-
-    monkeypatch.setattr(store, "_db", None)
-    made = []
-    for title, category in (("No puedo entrar", "ACCESS"), ("Factura duplicada", "BILLING"), ("Cobro erróneo", "BILLING")):
-        payload = schemas.IncidentCreate(title=title, description="Descripción privada del cliente", category=category, origin="internal", branch="Valencia")
-        made.append(service.create_incident(payload, actor="agente@example.com").id)
-    yield {"ids": made, "service": service, "schemas": schemas, "file": tmp_path / "data" / "incidents" / "db.json"}
-    store._db = None
+def incidents(company, monkeypatch):
+    """The agent set up as a client of that server."""
+    for name, value in company["environment"].items():
+        monkeypatch.setenv(name, value)
+    return company
 
 
 @pytest.fixture
@@ -129,9 +140,15 @@ def test_it_reads_a_ticket_with_the_fields_of_the_contract_and_nothing_private(i
 
 def test_it_gives_the_state_the_service_has_now(incidents):
     ticket_id = incidents["ids"][0]
+    move = lambda status: incidents["direct"].patch(f"/api/incidents/{ticket_id}/status", json={"status": status}).raise_for_status()  # noqa: E731
     assert tickets.lookup_tickets(TicketQuery(ticket_ids=[ticket_id])).tickets[0].status == "open"
-    incidents["service"].change_status(ticket_id, incidents["schemas"].StatusChange(status="in_progress"), actor="agente@example.com")
-    assert tickets.lookup_tickets(TicketQuery(ticket_ids=[ticket_id])).tickets[0].status == "in_progress"  # nothing was copied or cached
+    move("in_progress")
+    try:
+        assert tickets.lookup_tickets(TicketQuery(ticket_ids=[ticket_id])).tickets[0].status == "in_progress"  # nothing was copied or cached
+        pending = tickets.lookup_tickets(TicketQuery(statuses=["open", "in_progress"]))  # several statuses at once, as "pendientes" asks
+        assert pending.total == 3 and {item.status for item in pending.tickets} == {"open", "in_progress"}
+    finally:
+        move("open")
 
 
 def test_it_searches_by_status_and_category_and_says_how_many(incidents):
@@ -151,10 +168,58 @@ def test_looking_changes_nothing(incidents, stock):
     tickets.lookup_tickets(TicketQuery(ticket_ids=incidents["ids"]))
     tickets.lookup_tickets(TicketQuery(search=True))
     assert incidents["file"].read_bytes() == before
-    for module in (tickets, inventory):
-        called = {node.func.attr for node in ast.walk(ast.parse(Path(module.__file__).read_text(encoding="utf-8"))) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)}
-        writes = {name for name in called if name.startswith(("create", "update", "change", "register", "insert", "delete", "truncate", "commit"))}
-        assert not writes, writes
+    asked = set(re.findall(r'call\("(\w+)"', Path(tickets.__file__).read_text(encoding="utf-8")))
+    assert asked == {"get_incident", "list_incidents"}  # the only tools of the server it uses
+    called = {node.func.attr for node in ast.walk(ast.parse(Path(inventory.__file__).read_text(encoding="utf-8"))) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)}
+    writes = {name for name in called if name.startswith(("create", "update", "change", "register", "insert", "delete", "truncate", "commit"))}
+    assert not writes, writes
+
+
+def test_the_agent_has_no_other_way_to_the_incident_manager():
+    """No module of the agent imports the incident manager or calls its routes: everything goes through the MCP server."""
+    for path in Path(tickets.__file__).resolve().parents[1].rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        imported = {name.name for node in ast.walk(tree) if isinstance(node, ast.Import) for name in node.names}
+        imported |= {node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+        assert not any(name.split(".")[0] == "incidents" for name in imported), path.name
+        assert "/api/incidents" not in path.read_text(encoding="utf-8"), path.name
+
+
+def test_each_lookup_is_a_call_to_the_mcp_server_with_a_read_only_token(incidents, caplog):
+    seen = len(incidents["mcp_log"].read_text().splitlines())
+    tickets.lookup_tickets(TicketQuery(ticket_ids=[incidents["ids"][0]]))
+    tickets.lookup_tickets(TicketQuery(search=True))
+    new = [line for line in incidents["mcp_log"].read_text().splitlines()[seen:] if "nexova.mcp.calls" in line]
+    assert [("tool=get_incident client=test-client" in new[0]), ("tool=list_incidents client=test-client" in new[1])] == [True, True] and all("result=ok" in line for line in new)
+
+    async def offered():
+        async with mcp_client.company_tools(5) as call:
+            await call("create_incident", {})
+
+    with pytest.raises(BaseException) as problem:  # noqa: B017 - the token only reads: the server does not even offer it a tool that writes
+        asyncio.run(offered())
+    assert mcp_client.reason(problem.value) == "KeyError"
+
+
+def test_a_provider_that_refuses_the_resource_parameter_still_gives_the_agent_its_token(incidents, monkeypatch):
+    monkeypatch.setattr(incidents["provider"], "refuses_resource", True)  # Auth0 does: the agent asks again with "audience" alone
+    assert tickets.lookup_tickets(TicketQuery(search=True)).outcome == "found"
+
+
+@pytest.mark.parametrize("setting, value, logged", [
+    ("MCP_SERVER_URL", None, "MCP_SERVER_URL not set"),
+    ("MCP_SERVER_URL", "http://127.0.0.1:1/mcp", "ConnectError"),
+    ("MCP_CLIENT_SECRET", "wrong-secret-value", "HTTP 401"),
+    ("MCP_RESOURCE_URL", "https://another.example/mcp", "HTTP 401"),  # a token for another audience
+    ("MCP_SERVER_URL", "http://mcp.example/mcp", "must be an https address"),
+])
+def test_without_a_way_to_the_server_it_cannot_confirm_and_says_why_in_the_log_only(incidents, monkeypatch, caplog, setting, value, logged):
+    monkeypatch.delenv(setting) if value is None else monkeypatch.setenv(setting, value)
+    with caplog.at_level(logging.ERROR):
+        assert tickets.lookup_tickets(TicketQuery(search=True)).outcome == "unavailable"
+    assert logged in caplog.text
+    for private in ("wrong-secret-value", incidents["environment"]["MCP_CLIENT_SECRET"], "eyJ", "127.0.0.1"):
+        assert private not in caplog.text
 
 
 @pytest.mark.parametrize("module, call", [
@@ -162,21 +227,22 @@ def test_looking_changes_nothing(incidents, stock):
     (inventory, lambda: inventory.lookup_stock(InventoryQuery(), timeout=0.05)),
 ])
 def test_a_service_that_does_not_answer_in_time_is_a_timeout_not_a_hang(monkeypatch, module, call):
-    monkeypatch.setattr(module, "_read", lambda query: time.sleep(2))
+    monkeypatch.setattr(module, "_read", lambda *query: time.sleep(2))
     start = time.monotonic()
     assert call().outcome == "timeout" and time.monotonic() - start < 1
 
 
 def test_the_timeouts_are_explicit_numbers():
-    assert tickets.TICKET_TIMEOUT_SECONDS == 3.0 and inventory.INVENTORY_TIMEOUT_SECONDS == 5.0
+    assert tickets.TICKET_TIMEOUT_SECONDS == 6.0 and inventory.INVENTORY_TIMEOUT_SECONDS == 5.0
 
 
-def test_a_damaged_service_is_unavailable_not_an_error(incidents, monkeypatch):
-    from incidents import incident_store as store
-
+def test_a_damaged_service_is_unavailable_not_an_error(incidents):
+    healthy = incidents["file"].read_bytes()
     incidents["file"].write_text("esto no es JSON", encoding="utf-8")
-    monkeypatch.setattr(store, "_db", None)
-    assert tickets.lookup_tickets(TicketQuery(search=True)).outcome == "unavailable"
+    try:
+        assert tickets.lookup_tickets(TicketQuery(ticket_ids=[incidents["ids"][0]])).outcome == "unavailable"
+    finally:
+        incidents["file"].write_bytes(healthy)
 
 
 # ================================================================ the inventory tool

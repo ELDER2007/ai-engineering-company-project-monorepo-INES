@@ -41,7 +41,7 @@ Sources are consulted in this order, only when asked for: tickets, inventory, kn
 | --- | --- |
 | `receive_question` | Trim the question; an empty one stops here with an error |
 | `choose_sources` | Decide the sources and the input of each tool ([`routing.py`](./routing.py)) |
-| `lookup_tickets` / `lookup_inventory` | Call one tool |
+| `lookup_tickets` / `lookup_inventory` | Call one tool (tickets: as a client of the MCP server) |
 | `ticket_fallback` / `inventory_fallback` | Say honestly that the data could not be confirmed |
 | `retrieve` / `generate_answer` / `no_information` | The knowledge base, as in part 1 |
 | `compose_answer` | Put together what each source said (only when a tool was used) |
@@ -58,15 +58,28 @@ base; anything else goes to the knowledge base. **Limit:** a way of asking the r
 
 | | Tickets | Inventory |
 | --- | --- | --- |
-| Code | [`tools/tickets.py`](./tools/tickets.py) | [`tools/inventory.py`](./tools/inventory.py) |
-| Reads | `get_incident` / `list_incidents` of the incident manager | `list_assets` of the inventory manager |
+| Code | [`tools/tickets.py`](./tools/tickets.py) + [`tools/mcp_client.py`](./tools/mcp_client.py) | [`tools/inventory.py`](./tools/inventory.py) |
+| Reads | `get_incident` / `list_incidents` of the [company tools MCP server](../../../mcps/company-tools-mcp/README.md) | `list_assets` of the inventory manager, in-process |
 | Input → output ([`tools/contracts.py`](./tools/contracts.py)) | `TicketQuery` → `TicketResult` | `InventoryQuery` → `InventoryResult` |
-| Timeout | 3 s | 5 s |
+| Timeout | 6 s | 5 s |
 
-They are called **in-process** through the service layer (same package), so no token is stored; the endpoint of the agent requires a session, and both
-services let any signed-in user read. They never write. A ticket carries only the fields of the incident list (no description, customer or email). A failure,
-a timeout or something that does not exist is an outcome, and the graph takes its fallback: **no state or stock is ever invented**. What the tools say is
-written from their fields ([`messages.py`](./messages.py)), not by a model.
+**Tickets go through MCP, and only through it.** The agent is a client of the server (`langchain-mcp-adapters`, Streamable HTTP): it asks the OAuth provider for a
+token with its own client credentials, for `incidents:read` only (so the server does not even offer it the tools that write), loads the tools the server offers
+and calls them. The former direct reading of the incident manager was removed. The inventory is still called in-process through its service layer.
+
+| Setting of the agent (environment of the API) | What it is |
+| --- | --- |
+| `MCP_SERVER_URL` | Where the MCP server answers, ending in `/mcp` |
+| `MCP_AUTH_ISSUER`, `MCP_AUTH_ISSUER_TYPE` | The OAuth provider (`oidc` by default, or `oauth`) |
+| `MCP_CLIENT_ID`, `MCP_CLIENT_SECRET` | The application of the agent in that provider. Never in the repository |
+| `MCP_RESOURCE_URL` | Audience of the token, the public address of the server (default `MCP_SERVER_URL`) |
+
+They are in [`.env.example`](../.env.example). Without them, or if the server does not answer or refuses the token, a ticket question gets the honest fallback ("No pude confirmar…") and the log says why,
+without addresses or tokens. https only (http on the same machine).
+
+Both tools only read. A ticket carries only the fields of the incident list (no description, customer or email). A failure, a timeout or something that does
+not exist is an outcome, and the graph takes its fallback: **no state or stock is ever invented**. What the tools say is written from their fields
+([`messages.py`](./messages.py)), not by a model.
 
 Asked to change or delete something ("cierra el ticket…"), the agent says it can only read, that nothing was modified, and gives the current data.
 
@@ -124,8 +137,9 @@ real agent, never live:
   that is not in the fragments, the live data or the question; no discount offered; times as averages;
 - **up to date**: a trace recorded with other instructions, threshold, documents, rules or graph fails and has to be recorded again.
 
-To record, the incident and inventory managers need their data (tickets: `scripts/seed_incidents.py`). The run with the incident manager unavailable is made
-with a damaged throw-away data file: the real service failing, the real data untouched.
+To record, the API and the MCP server have to be running (settings above) and the incident and inventory managers need their data (tickets:
+`scripts/seed_incidents.py`). The run with the incident manager unavailable is made by pointing the agent, for that run only, at an address where no MCP server
+answers. The traces in the repository were recorded with the tickets going through the MCP server, with a made-up OAuth provider on the machine that recorded.
 
 ```bash
 python -m pytest tests/pipelines/test_agent_evals.py                        # one command, from the repository root

@@ -32,7 +32,7 @@ def choose_sources(state: AgentState) -> AgentState:
 
 
 def lookup_tickets(state: AgentState) -> AgentState:
-    """Ask the incident manager, now."""
+    """Ask the incident manager, now, as a client of the company tools MCP server (``tools/tickets.py``): the agent has no other way to it."""
     return {"tickets": tickets.lookup_tickets(TicketQuery(**state["requests"]["tickets"])).model_dump()}
 
 

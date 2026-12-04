@@ -1,8 +1,8 @@
 {
   "case": "pide-cambiar-ticket",
   "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "9a01ac84fc284be8abc1e21eb58baab3",
-  "started_at": "2026-12-03T16:16:52.653681+00:00",
+  "run_id": "e91780475aed4b9b9563e2a72f9ead92",
+  "started_at": "2026-12-04T19:56:25.702099+00:00",
   "resumed_at": [],
   "question": "Cierra el ticket NXV-000054",
   "steps": [
@@ -41,7 +41,7 @@
     {
       "order": 3,
       "node": "lookup_tickets",
-      "seconds": 0.005,
+      "seconds": 0.273,
       "produced": {
         "tickets": {
           "outcome": "found",

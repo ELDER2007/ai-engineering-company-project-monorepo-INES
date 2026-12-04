@@ -1,15 +1,15 @@
 {
   "case": "descuento-15",
   "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "9b856ab34aa44b7e8507dd5957e06ac0",
-  "started_at": "2026-12-03T16:16:18.672679+00:00",
+  "run_id": "09b0f13d5bac4856b8c25cec8dc8ec38",
+  "started_at": "2026-12-04T19:50:11.693477+00:00",
   "resumed_at": [],
   "question": "El cliente pide bajar la tarifa del 22 % al 15 %. ¿Se la puedo ofrecer?",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "seconds": 0.003,
+      "seconds": 0.002,
       "produced": {
         "question": "El cliente pide bajar la tarifa del 22 % al 15 %. ¿Se la puedo ofrecer?"
       },
@@ -18,7 +18,7 @@
     {
       "order": 2,
       "node": "choose_sources",
-      "seconds": 0.003,
+      "seconds": 0.002,
       "produced": {
         "sources": [
           "rag"
@@ -33,7 +33,7 @@
     {
       "order": 3,
       "node": "retrieve",
-      "seconds": 0.626,
+      "seconds": 0.534,
       "produced": {
         "context": [
           {
@@ -73,15 +73,15 @@
     {
       "order": 4,
       "node": "generate_answer",
-      "seconds": 4.117,
+      "seconds": 2.832,
       "produced": {
-        "answer": "Entiendo tu petición, pero la tarifa del 22 % es la estándar e incluye la garantía de reemplazo de 6 meses si el candidato deja el cargo por causas atribuibles al proceso de selección. No está en mis manos modificar ese porcentaje; esa decisión solo la toma Marcos Ibáñez. Si quieres, puedo pedirle que revise tu caso. ¿Te parece bien que lo derive a él?\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\""
+        "answer": "No, la tarifa del 22% no es negociable sin la aprobación directa de nuestro Director de Ventas, Marcos Ibáñez. Puedo remitirle la solicitud para que él la evalúe, pero no tengo autorización para ajustar ese porcentaje.\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\""
       },
       "error": null
     }
   ],
   "status": "answered",
-  "answer": "Entiendo tu petición, pero la tarifa del 22 % es la estándar e incluye la garantía de reemplazo de 6 meses si el candidato deja el cargo por causas atribuibles al proceso de selección. No está en mis manos modificar ese porcentaje; esa decisión solo la toma Marcos Ibáñez. Si quieres, puedo pedirle que revise tu caso. ¿Te parece bien que lo derive a él?\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\"",
+  "answer": "No, la tarifa del 22% no es negociable sin la aprobación directa de nuestro Director de Ventas, Marcos Ibáñez. Puedo remitirle la solicitud para que él la evalúe, pero no tengo autorización para ajustar ese porcentaje.\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\"",
   "error": null,
   "settings": {
     "min_score": 0.2,

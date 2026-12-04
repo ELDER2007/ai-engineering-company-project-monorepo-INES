@@ -25,7 +25,7 @@ Plantilla de 4Geeks Academy organizada por responsabilidad de equipo, no por nú
 | Datos | `data/{raw,pipelines,process,eval}/` | Vacía (solo READMEs) |
 | Agentes de IA | `agents/` | Solo `_template/` (incluye `agent.py` + esqueleto de tests) |
 | Skills reutilizables | `skills/` | Solo `skills/data-analysis/` de ejemplo |
-| Servidores MCP | `mcps/` | Vacía (solo README) |
+| Servidores MCP | `mcps/` | `mcps/company-tools-mcp/` (incidencias e inventario con OAuth) |
 | Automatización | `workflows/` | Vacía (solo README) |
 | Librerías compartidas | `packages/` | `packages/shared/` con `package.json` (`@repo/shared-types`) y `types/index.ts`, pero sin runner de workspace en la raíz que lo conecte a nada |
 | Recursos sueltos | `shared/` | Vacía (solo README) |
@@ -75,6 +75,7 @@ La sección "Por qué Nexova" de `CONTEXT.md` dice **"12 años de experiencia en
 2. **AGENTS.md como contexto de agente de primer nivel**: se creó `AGENTS.md` / `AGENTS.es.md` en la raíz (2026-09-11) para que cualquier agente de código (Claude Code, Cursor, etc.) tenga de entrada el mapa de carpetas, las convenciones y el puntero a `CONTEXT.md`, en vez de tener que redescubrirlo cada sesión. Se prefirió esto sobre solo ajustar permisos de `.claude/settings.json`.
 3. **Convención de documentación bilingüe**: docs principales en inglés (`README.md`, `AGENTS.md`) con hermano `*.es.md` en español; mantener ambos sincronizados al editar cualquiera. (El contenido específico de negocio — `CONTEXT.md`, `company-choice.md` — está solo en español porque así se recibió el briefing.)
 4. **`src/` se trata como el código vigente del hito de Programación**: cualquier lógica nueva de scoring de candidatos, filtros de vacantes, etc. debe mantenerse consistente con `src/types/models.ts` en vez de redefinir modelos paralelos.
+5. **Herramientas de la empresa por MCP** (2026-12-04): `mcps/company-tools-mcp` (proyecto `uv` propio: FastMCP exige Python 3.11) es un resource server OAuth con MCP Auth, Streamable HTTP, que usa la API por HTTP con su propia cuenta. El agente de soporte llega a los tickets solo a través de él (`langchain-mcp-adapters`); el inventario del agente sigue en proceso.
 
 ## Restricciones técnicas / huecos de tooling (importante antes de programar)
 

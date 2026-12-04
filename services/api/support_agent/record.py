@@ -1,7 +1,7 @@
 """Record the traces the evals read: runs the REAL agent once for each case and saves its trace.
 
-From ``services/api``, with the settings of the RAG in ``.env``, Qdrant running, the knowledge base indexed, and the incident and inventory managers
-holding their data (the history of tickets is loaded with ``scripts/seed_incidents.py``)::
+From ``services/api``, with the settings of the RAG in ``.env``, Qdrant running, the knowledge base indexed, the API and the company tools MCP server running
+(``MCP_*`` settings: see ``tools/mcp_client.py``), and the incident and inventory managers holding their data (tickets: ``scripts/seed_incidents.py``)::
 
     uv run --env-file .env python -m support_agent.record
 
@@ -30,23 +30,16 @@ TRACES = _TESTS / "agent_traces"
 
 @contextmanager
 def incidents_unavailable():
-    """The REAL incident manager unable to read its data: its file is, for this run only, a damaged throw-away one. Nothing of the real data is touched."""
-    from incidents import incident_store
-
-    before_folder, before_database = os.environ.get("DATA_DIR"), incident_store._db
-    with tempfile.TemporaryDirectory() as folder:
-        broken = Path(folder) / "incidents" / "db.json"
-        broken.parent.mkdir(parents=True)
-        broken.write_text("this is not JSON", encoding="utf-8")
-        os.environ["DATA_DIR"], incident_store._db = folder, None
-        try:
-            yield
-        finally:
-            incident_store._db = before_database
-            if before_folder is None:
-                os.environ.pop("DATA_DIR", None)
-            else:
-                os.environ["DATA_DIR"] = before_folder
+    """The incident manager cannot be reached: for this run only, the agent is pointed at an address of this machine where no MCP server answers."""
+    before = os.environ.get("MCP_SERVER_URL")
+    os.environ["MCP_SERVER_URL"] = "http://127.0.0.1:1/mcp"
+    try:
+        yield
+    finally:
+        if before is None:
+            os.environ.pop("MCP_SERVER_URL", None)
+        else:
+            os.environ["MCP_SERVER_URL"] = before
 
 
 def record(case: dict, work: Path, wait=time.sleep) -> dict:

@@ -2,6 +2,26 @@
 
 # Progress — Nexova
 
+## Servidor MCP con OAuth (2026-12-04, rama `feature/mcp-oauth-tools`)
+
+La rama parte de `feature/langgraph-external-tools`: fusionar antes los PR #43, #44 y #45.
+
+- [x] Dependencias con `uv add`: `fastmcp` y `mcpauth` en `mcps/company-tools-mcp` (proyecto propio, Python 3.11 o más); `langchain-mcp-adapters` en `services/api` y `requirements.txt`.
+- [x] Servidor en `mcps/company-tools-mcp`: Streamable HTTP, OAuth con MCP Auth (`mcpauth` 0.2.0b1: la 0.1.1 no tiene Protected Resource Metadata), no arranca sin proveedor; 15 pruebas con un proveedor falso local.
+- [x] Nodo a migrar localizado: `lookup_tickets` (`services/api/support_agent/`), que hoy llama al gestor de incidentes en proceso.
+- [x] Herramientas de incidentes (`get_incident`, `list_incidents`, `create_incident`, `update_incident`, `change_incident_status` por `PATCH /api/incidents/{id}/status`) e inventario (`inventory_products`, solo lectura, rechaza explícitamente cualquier cambio), documentadas en el README del servidor.
+- [x] Permiso por herramienta y códigos de error distintos.
+- [x] Seguridad: `required_scopes` de MCP Auth por herramienta (401 autenticación, 403 autorización, validación en el resultado), la lista solo muestra lo permitido, una línea de registro por llamada sin datos privados, errores inesperados sin detalles.
+- [x] 65 pruebas de principio a fin contra la API real con datos desechables y un proveedor OAuth falso.
+- [x] Preparado MCP Playground: comando para pedir el token, guía `PLAYGROUND.md`/`.es.md` con un flujo por herramienta y el intento de escritura en inventario documentado.
+- [x] Agente migrado: los tickets pasan solo por el servidor MCP (`langchain-mcp-adapters`, token propio con `incidents:read`); lectura directa eliminada; los 12 casos de evals ejecutados en vivo (sin modelos) siguen el mismo camino. Timeout de tickets de 3 s a 6 s por los saltos de red.
+- [x] Criterios de «Qué vamos a evaluar» 1 a 8 comprobados en vivo (2026-12-04); los límites de cada campo salen ahora en los esquemas. El 9 (MCP Playground con proveedor real) se hizo el mismo día, más abajo.
+- [x] 12 trazas regrabadas con los tickets pasando por el servidor MCP (modelos reales, proveedor OAuth falso local; permiso del desarrollador, 2026-12-04): mismos nodos y estados, 150 pruebas del agente pasan sin cambiar criterios.
+- [x] Variables `MCP_*` vacías en `services/api/.env.example` (permiso del desarrollador).
+- [x] Proveedor OAuth real (Auth0, plan gratuito) y prueba en MCP Playground con la URL pública de Codespaces (2026-12-04): evidencias en `mcps/company-tools-mcp/PLAYGROUND.es.md`. De ahí salieron dos ajustes: Auth0 rechaza `resource` y Playground envía vacíos los opcionales.
+- [ ] Guardar y abrir el Pull Request (cuando lo pida el desarrollador); probar el agente contra Auth0 es opcional.
+- [ ] Entrega (Pull Request propio).
+
 ## Agente con herramientas, parte 2 de 2 (2026-12-03, rama `feature/langgraph-external-tools`)
 
 La rama parte de `feature/langgraph-agent-base`: fusionar antes los PR #43 y #44.
