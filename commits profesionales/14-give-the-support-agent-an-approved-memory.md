@@ -46,3 +46,5 @@ Known limits
 - Spanish only
 - The 12 evals run the graph without a user: they do not cover the new support
   instructions the API now uses for knowledge-base answers
+
+Pull request: #47
