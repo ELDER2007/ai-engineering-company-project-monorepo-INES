@@ -30,11 +30,13 @@ from incidents.incident_router import router as incident_manager_router
 from incidents.router import router as incidents_router
 from inventory.database import init_db as init_inventory_db
 from inventory.seeding import seed_local_if_empty
+from knowledge.router import router as knowledge_router
 from profiles import service as profiles_service
 from profiles.router import router as profiles_router
 from reporting.database import init_reporting
 from reporting.router import router as reporting_router
 from routers.inventory import router as inventory_router
+from support_agent.router import router as agent_router
 from suppliers.router import router as suppliers_router
 from talent.router import router as talent_router
 from telemetry.router import router as telemetry_router
@@ -124,6 +126,8 @@ app.include_router(inventory_router)  # prefix="/inventory" is set on the router
 app.include_router(telemetry_router, prefix="/telemetry")  # public: validates and stores the events
 app.include_router(reporting_router)  # prefix="/reporting" is set on the router itself
 app.include_router(async_tasks_router)  # DEV-55: POST /tasks/pipeline-runs and GET /tasks/{task_id}; Redis is not needed to start
+app.include_router(knowledge_router)  # RAG: POST /knowledge/query; Qdrant is not needed to start
+app.include_router(agent_router)  # the same knowledge base as a LangGraph graph: POST /agent/query; the graph is compiled on import
 
 
 @app.get("/health", response_model=HealthOut)
