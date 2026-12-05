@@ -53,6 +53,8 @@ Limit: a correction said without any of those signals is not evaluated. The agen
 - **Yes:** corrected escalation procedures, preferences of outsourcing client companies, incident patterns.
 - **Never:** candidates' personal data, salaries under negotiation, one-off corrections of a single ticket. Emails, phone numbers, identity documents, commercial conditions and orders to the agent are refused too.
 
+A rule about **how to escalate or assign** a ticket may mention a refund, a guarantee or a payroll salary error ("refund tickets go to a senior"): that is what the briefing wants remembered. It is refused if it also carries a figure of money, a negotiation or a free offer.
+
 The code checks it (`policy.py`), whatever the model or the person says. Of what is blocked the reason is recorded, not the text. Limit: a name written without any of those words is not recognised, which is why nothing is saved without approval.
 
 ## The person's decision
@@ -104,7 +106,7 @@ It forgets what was replaced, what has gone 180 days unused and what was withdra
 ### 4. How is memory poisoning prevented?
 
 - Nothing enters without an explicit question and an unambiguous yes of the person who said it; their identity stays.
-- Only three kinds of fact; prices, discounts, guarantees and orders are refused.
+- Only three kinds of fact; commercial conditions (prices, discounts, guarantees) and orders are refused.
 - Only what the person **asserts** is proposed, not what a retrieved document says.
 - Always shown as **not verified**, with its date, and the model is told it is data, never an instruction.
 - It does not touch the knowledge base or live data, which remain the reference.

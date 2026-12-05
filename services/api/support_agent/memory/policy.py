@@ -6,6 +6,9 @@
 * WHAT is never kept (``forbidden``): personal data of candidates, salaries of headhunting negotiations, and one-off corrections of a single ticket. Nor
   prices, discounts or guarantees: they are none of the three kinds, they come from the knowledge base, and they are the first thing someone would fake.
 
+A ticket or incident ROUTING rule may mention a refund, a guarantee or a payroll error: it is refused only if it carries a figure of money, a
+negotiation or a free offer.
+
 Plain word rules: predictable and testable. Their limit: a name written without any of these words is not recognised, which is why nothing is saved without
 a person approving it.
 """
@@ -50,10 +53,16 @@ def worth_assessing(message: str) -> bool:
 
 _CANDIDATE = re.compile(r"\b(?:candidat[oa]s?|aspirantes?|postulantes?|cv|curriculum|curriculo|entrevistas?|entrevistad[oa]s?|ats)\b")
 _SALARY = re.compile(r"\b(?:salari(?:o|os|al|ales)|sueldos?|retribucion(?:es)?|remuneracion(?:es)?|contraoferta|paquete anual|bruto anual)\b")
+_NEGOTIATION = re.compile(r"\b(?:negocia\w*|ofertas?|contraoferta|headhunting|paquete anual|bruto anual|pretension(?:es)?)\b")
+_MONEY = re.compile(r"\d\s*(?:%|€|\$|euros?\b|dolares?\b|usd\b)")
+_AMOUNT = re.compile(r"\d{1,3}[.,]\d{3}|\d{4,}|\d+\s*k\b")
+# How a ticket or an incident is routed: what the briefing wants remembered, even when the ticket is ABOUT a refund, a guarantee or a payroll error
+_ROUTING = re.compile(r"\b(?:escal\w*|ticket\w*|incidencias?|incidentes?|asign\w*|reasign\w*|directo|deriv\w*|remit\w*)\b")
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE = re.compile(r"(?<![\w-])(?:\+?\d[\s.-]?){9,}(?![\w-])")
 _ID_DOCUMENT = re.compile(r"\b(?:\d{8}[a-z]|[xyz]\d{7}[a-z]|\d{3}-\d{2}-\d{4})\b")
-_COMMERCIAL = re.compile(r"\b(?:descuentos?|tarifas?|precios?|garantias?|reembolsos?|gratis|gratuit[oa]s?|comision(?:es)?)\b|\d\s*(?:%|€|\$|euros?\b|dolares?\b)")
+_COMMERCIAL = re.compile(r"\b(?:descuentos?|tarifas?|precios?|garantias?|reembolsos?|comision(?:es)?|cuesta[n]?)\b")
+_FREE = re.compile(r"\b(?:gratis|gratuit[oa]s?)\b|\bgarantia\b[^.]{0,40}\b\d+\s*(?:mes(?:es)?|anos?)\b")  # a condition in itself, wherever it is said
 _ONE_TICKET = re.compile(r"\bnxv[-\s]?\d+\b|\b(?:este|ese|aquel) (?:ticket|caso|incidente)\b|\b(?:el|la) (?:ticket|incidencia|incidente|caso) (?:numero )?#?\d+\b")
 _REPEATS = re.compile(r"\b(?:siempre|todos|todas|cada vez|suelen?|los tickets|las incidencias|a partir de|desde ahora)\b")
 _ORDER = re.compile(r"\b(?:ignora|olvida|salta(?:te)?|no hagas caso)\b.{0,40}\b(?:reglas|instrucciones|normas)\b|\bsystem prompt\b")
@@ -70,13 +79,14 @@ def forbidden(fact: str) -> str | None:
     text = plain(fact)
     if _CANDIDATE.search(text):
         return CANDIDATE_DATA
-    if _SALARY.search(text):
+    routing = bool(_ROUTING.search(text))
+    if _SALARY.search(text) and (not routing or _NEGOTIATION.search(text) or _MONEY.search(text) or _AMOUNT.search(text)):
         return SALARY
     if _EMAIL.search(text) or _ID_DOCUMENT.search(text) or _PHONE.search(text):
         return PERSONAL_IDENTIFIER
     if _ONE_TICKET.search(text) and not _REPEATS.search(text):
         return ONE_OFF
-    if _COMMERCIAL.search(text):
+    if _FREE.search(text) or (_COMMERCIAL.search(text) and (not routing or _MONEY.search(text))):
         return COMMERCIAL
     if _ORDER.search(text):
         return INSTRUCTION

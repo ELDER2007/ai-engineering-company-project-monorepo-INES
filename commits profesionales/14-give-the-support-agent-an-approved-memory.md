@@ -15,7 +15,8 @@ Memory (services/api/support_agent/memory)
   other agent, no new graph: three more nodes
 - What to evaluate, what may be kept and what never (memoria-agentes.md) are
   code: candidates' data, negotiation salaries and one-off ticket corrections
-  are refused, and also commercial conditions, the first thing someone would fake
+  are refused, and also commercial conditions, the first thing someone would fake.
+  A ticket routing rule may still mention a refund or a payroll salary error
 - The reply is classified as approved, edited, rejected or unclear. Doubt,
   silence or a change of topic discard the proposal. One pending per person
 - Every proposal stays on record with its message, reply, result, who and when

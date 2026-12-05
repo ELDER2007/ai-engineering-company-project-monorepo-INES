@@ -53,6 +53,8 @@ Límite: una corrección dicha sin ninguna de esas señales no se evalúa.
 - **Sí:** procedimientos de escalación corregidos, preferencias de empresas cliente de outsourcing, patrones de incidentes.
 - **Nunca:** datos personales de candidatos, salarios de negociaciones, correcciones de un solo ticket. También se rechazan correos, teléfonos, documentos de identidad, condiciones comerciales y órdenes al agente.
 
+Una regla de **cómo escalar o asignar** un ticket puede mencionar un reembolso, una garantía o un error de salario en la nómina («los tickets de reembolso escalan a un senior»): es lo que el BRIEFING pide recordar. Se rechaza si además trae una cifra de dinero, una negociación o una oferta gratis.
+
 Lo comprueba el código (`policy.py`), diga lo que diga el modelo o la persona. De lo bloqueado se registra el motivo, no el texto. Límite: un nombre propio sin ninguna de esas palabras no se reconoce; por eso nada se guarda sin aprobación.
 
 ## Decisión de la persona
@@ -104,7 +106,7 @@ Olvida lo sustituido, lo que lleva 180 días sin usarse y lo retirado a mano. Un
 ### 4. ¿Cómo se evita que alguien envenene la memoria?
 
 - Nada entra sin una pregunta explícita y un «sí» inequívoco de quien lo dijo; queda su identidad.
-- Solo tres tipos de dato; precios, descuentos, garantías y órdenes se rechazan.
+- Solo tres tipos de dato; las condiciones comerciales (precios, descuentos, garantías) y las órdenes se rechazan.
 - Solo se propone lo que la persona **afirma**, no lo que haya en un documento recuperado.
 - Se muestra siempre como **no verificado**, con su fecha, y al modelo se le dice que es un dato, nunca una instrucción.
 - No toca la base de conocimiento ni los datos en vivo, que siguen siendo la referencia.

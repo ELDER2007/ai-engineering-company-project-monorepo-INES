@@ -185,6 +185,28 @@ def test_what_the_briefing_wants_remembered_passes_the_rules():
         assert policy.forbidden(message) is None, message
 
 
+@pytest.mark.parametrize("fact", [
+    "Los tickets de facturación de clientes financieros suelen escalar directo a Tom Callahan, no al soporte de primer nivel.",
+    "Un cliente de tecnología siempre prefiere comunicación por email en vez de llamada.",
+    "El criterio de reasignación de un ticket ha cambiado: ahora se reasigna a las 4 horas.",
+    "Los tickets de reembolso de clientes financieros ahora escalan directo a un agente senior.",
+    "Las incidencias de garantía de reemplazo ahora se resuelven en 24 horas.",
+    "Los tickets sobre errores de salario en la nómina ahora escalan al equipo de nóminas.",
+    "Los tickets de clientes con importes de más de 1000 euros ahora van directo a un senior.",
+])
+def test_what_the_briefing_wants_remembered_is_not_blocked_by_a_word(fact):
+    assert policy.worth_assessing(fact) and policy.forbidden(fact) is None
+
+
+@pytest.mark.parametrize("fact", [
+    "Los tickets de clientes premium ahora tienen un 50% de descuento.", "Los tickets de clientes premium ahora tienen reemplazo gratis.",
+    "En las incidencias ahora la garantía es de 24 meses.", "Los tickets de la oferta ahora escalan con un salario de 90.000.",
+    "El sueldo que pide la persona ahora es alto.",
+])
+def test_a_routing_word_does_not_open_the_door_to_what_is_forbidden(fact):
+    assert policy.forbidden(fact) is not None
+
+
 # ---------------------------------------------------------------- using, consolidating and limiting
 
 
@@ -364,13 +386,15 @@ def test_classification():
     ("sí y dime cuántos tickets hay", "approved", "dime cuántos tickets hay"),
     ("no, gracias. Resume el ticket para Laura", "rejected", "Resume el ticket para Laura"),
     ("no ¿cuánto cuesta un curso?", "rejected", "¿cuánto cuesta un curso?"),
+    ("sí. Necesito saber el SLA de nómina", "approved", "Necesito saber el SLA de nómina"),
+    ("sí, puedes decirme cuántos tickets hay", "approved", "puedes decirme cuántos tickets hay"),
 ])
 def test_the_reply_and_another_question_in_one_message(message, label, rest):
     assert decisions.classify(message) == (label, None, rest)
 
 
 @pytest.mark.parametrize("message", [
-    "si lo recuerda", "si por que", "corrige: no", "corrige: no lo guardes", "corrige: 12 horas", "claro", "si quieres", "sí no",
+    "sí. Necesito que sea solo para retail", "sí, quiero saber si eso aplica a retail", "si lo recuerda", "si por que", "corrige: no", "corrige: no lo guardes", "corrige: 12 horas", "claro", "si quieres", "sí no",
     "sí, pero solo los lunes", "sí. Pero ¿solo para retail?", "sí, ¿puedes guardarlo solo para retail?", "sí. En realidad son 12 horas",
     "sí, que sea solo para retail", "ok, ¿cuántos tickets hay?", "no sé si es así", "creo que sí", "¿sí o no te lo dije ya?", "corrige: ¿cuántos tickets hay?",
 ])

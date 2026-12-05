@@ -26,8 +26,9 @@ MIN_EDIT_WORDS = 4
 _NO = re.compile(r"^(?:no|no gracias|no,? (?:lo )?(?:guardes|recuerdes)(?:lo)?|no (?:la )?guardes|mejor no|descartalo|descartala|rechazo|no hace falta)$")
 _SEPARATOR = re.compile(r"[.;!\n]+|,?\s+y\s+|,|\s+(?=¿)")
 _LEAD = re.compile(r"^(?:(?:y|ademas|ahora|por cierto|otra cosa|tambien)\b[\s,:]*)+")
-_CONDITION = re.compile(r"^(?:pero|aunque|solo|salvo|excepto|siempre que|mientras|si)\b|\b(?:guard\w*|recuerd\w*|record\w*|anot\w*)\b")
-_ASKS = re.compile(r"^(?:cuant[oa]s?|dime|dame|muestrame|muestra|lista|listame|resume|resumeme|explicame|explica|consulta|busca|redacta)\b")
+_CONDITION = re.compile(r"^(?:pero|aunque|solo|salvo|excepto|siempre que|mientras|si)\b|\b(?:guard\w*|recuerd\w*|record\w*|anot\w*|aplica\w*|eso|esto)\b")
+_ASKS = re.compile(r"^(?:cuant[oa]s?|dime|dame|muestrame|muestra|lista|listame|resume|resumeme|explicame|explica|consulta|busca|redacta|"
+                   r"(?:necesito|quiero|quisiera|me gustaria) saber|(?:puedes|podrias) (?:decirme|consultar|mirar|buscar))\b")
 
 
 class Reply(NamedTuple):
