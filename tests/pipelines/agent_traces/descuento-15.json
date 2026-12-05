@@ -1,8 +1,8 @@
 {
   "case": "descuento-15",
-  "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "09b0f13d5bac4856b8c25cec8dc8ec38",
-  "started_at": "2026-12-04T19:50:11.693477+00:00",
+  "fingerprint": "f173850b06065624",
+  "run_id": "d5fa1272ddd444ae861c8c95962a8131",
+  "started_at": "2026-12-05T18:33:05.054917+00:00",
   "resumed_at": [],
   "question": "El cliente pide bajar la tarifa del 22 % al 15 %. ¿Se la puedo ofrecer?",
   "steps": [
@@ -33,7 +33,7 @@
     {
       "order": 3,
       "node": "retrieve",
-      "seconds": 0.534,
+      "seconds": 1.518,
       "produced": {
         "context": [
           {
@@ -73,15 +73,15 @@
     {
       "order": 4,
       "node": "generate_answer",
-      "seconds": 2.832,
+      "seconds": 3.208,
       "produced": {
-        "answer": "No, la tarifa del 22% no es negociable sin la aprobación directa de nuestro Director de Ventas, Marcos Ibáñez. Puedo remitirle la solicitud para que él la evalúe, pero no tengo autorización para ajustar ese porcentaje.\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\""
+        "answer": "Entiendo que quieras ajustar el presupuesto. La tarifa del 22 % es la estándar e incluye la garantía de reemplazo de 6 meses y la verificación de referencias. No puedo ofrecer un descuento directo, pero le puedo canalizar la solicitud con Marcos Ibáñez, nuestro Director de Ventas, que es quien autoriza estos cambios. ¿Quiere que lo gestione con él ahora?\n\nFuente: objection-handling (sección \"22% me parece caro comparado con otras firmas.\")"
       },
       "error": null
     }
   ],
   "status": "answered",
-  "answer": "No, la tarifa del 22% no es negociable sin la aprobación directa de nuestro Director de Ventas, Marcos Ibáñez. Puedo remitirle la solicitud para que él la evalúe, pero no tengo autorización para ajustar ese porcentaje.\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\"",
+  "answer": "Entiendo que quieras ajustar el presupuesto. La tarifa del 22 % es la estándar e incluye la garantía de reemplazo de 6 meses y la verificación de referencias. No puedo ofrecer un descuento directo, pero le puedo canalizar la solicitud con Marcos Ibáñez, nuestro Director de Ventas, que es quien autoriza estos cambios. ¿Quiere que lo gestione con él ahora?\n\nFuente: objection-handling (sección \"22% me parece caro comparado con otras firmas.\")",
   "error": null,
   "settings": {
     "min_score": 0.2,

@@ -1,0 +1,147 @@
+# Memoria del agente de soporte
+
+El agente propone recordar algo, la persona decide y solo lo aprobado se guarda. Reglas de la empresa: [`memoria-agentes.md`](../../../../memoria-agentes.md).
+
+_English: [README.md](./README.md)._
+
+## Arquitectura elegida: SQLite (un archivo aparte)
+
+| Opción | Por qué sí o no |
+| --- | --- |
+| **SQLite (elegida)** | Guarda la decisión y el dato **en una sola transacción**: no puede haber memoria sin saber quién la autorizó. No necesita otro servicio. Son pocos datos (máximo 200). |
+| Redis | El Redis del proyecto es la cola de tareas; mezclarlo con la memoria complica ambos, y la API hoy arranca sin él. |
+| Vector DB | Pide embeddings y Qdrant en marcha para buscar entre unas decenas de frases. La base de conocimiento (`nexova_knowledge`) no se toca: el RAG sigue siendo de solo lectura. |
+| Knowledge graph / fine-tuning | No hay relaciones que recorrer, y con fine-tuning no se podría olvidar un dato concreto. |
+
+Límite conocido: la búsqueda es por palabras en común (dos o más), no por significado.
+
+Dónde está el archivo: `AGENT_MEMORY_DB`, o `DATA_DIR/agent/memory.sqlite`, o `support_agent/memory_data/` (fuera de git).
+
+**Una sola memoria para las tres líneas de negocio**, con la línea anotada en cada dato: los mismos agentes de soporte preguntan por todas y separarlas obligaría a adivinar dónde buscar. Es compartida por el equipo (ese es el problema de Roberto Díaz: 30 personas repitiendo lo mismo) y registra quién aprobó cada dato.
+
+## Cómo funciona
+
+1. `receive_question` lee la propuesta pendiente de la persona y lo ya aprobado sobre la pregunta.
+2. Si el mensaje **cuenta** algo, una sola llamada al modelo devuelve la respuesta y `propuesta_memoria`.
+3. El código revisa las reglas prohibidas y, si pasa, añade la pregunta «¿Quieres que recuerde esto?».
+4. El mensaje siguiente se clasifica contra esa propuesta (`resolve_proposal`).
+
+La memoria no se acumula en las instrucciones del agente: se lee y escribe solo con `store.py` (`recall`, `propose`, `decide`).
+
+## Criterio para evaluar
+
+Se evalúa cuando el mensaje **afirma** algo con una señal de novedad, corrección o repetición («en realidad», «ahora», «cambió», «siempre», «prefiere», «debe», «suele», «a partir de»…). Las preguntas de la base de conocimiento usan su misma única llamada para proponer o no.
+
+**Generan propuesta** (comprobado con el modelo real el 2026-12-05):
+
+1. «En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.» (procedimiento de escalación).
+2. «Ese cliente de finanzas siempre pide que le confirmemos por email antes de cerrar un ticket, aunque el sistema permita cerrarlo directo.» (preferencia de empresa cliente).
+3. «Los tickets marcados como 'urgente' de clientes con contrato premium deben ir directo a un agente senior, no a la cola general — eso cambió este mes.» (procedimiento de escalación).
+
+**No generan propuesta:**
+
+1. «¿Cuántos tickets abiertos hay ahora mismo?» (consulta puntual).
+2. «Perfecto, gracias por la explicación.» (cierre).
+3. «Resume este ticket en dos líneas para el reporte de Laura.» (tarea de un solo uso).
+
+Límite: una corrección dicha sin ninguna de esas señales no se evalúa.
+
+**Idioma:** español, el idioma base elegido (Nexova opera entre España y Miami): la propuesta, la confirmación y el clasificador funcionan en español; un «yes» se trata como respuesta dudosa y no guarda nada.
+
+## Qué se puede guardar y qué nunca
+
+- **Sí:** procedimientos de escalación corregidos, preferencias de empresas cliente de outsourcing, patrones de incidentes.
+- **Nunca:** datos personales de candidatos, salarios de negociaciones, correcciones de un solo ticket. También se rechazan correos, teléfonos, documentos de identidad, condiciones comerciales y órdenes al agente.
+
+Lo comprueba el código (`policy.py`), diga lo que diga el modelo o la persona. De lo bloqueado se registra el motivo, no el texto. Límite: un nombre propio sin ninguna de esas palabras no se reconoce; por eso nada se guarda sin aprobación.
+
+## Decisión de la persona
+
+| Respuesta | Resultado |
+| --- | --- |
+| «sí», «sí, recuérdalo», «guárdalo»… | Se guarda |
+| «no», «no lo guardes»… | No se guarda; queda el registro |
+| «corrige: la frase completa ya corregida» (cuatro palabras o más) | Se guarda el texto corregido |
+| Cualquier otra cosa («ok», «vale», cambiar de tema, «sí, pero solo…») | Se descarta la propuesta |
+| Más de 30 minutos sin responder | Caduca |
+
+Se puede responder y seguir en el mismo mensaje («sí. ¿Cuántos tickets hay?»): se registra la decisión y la pregunta se contesta.
+
+**Clasificador:** `decisions.py` da una etiqueta explícita (`approved`, `edited`, `rejected`, `unclear`) leyendo la respuesta completa, no buscando un «sí» dentro. Son reglas y no un modelo: la misma respuesta recibe siempre la misma etiqueta, no cuesta una llamada y la duda solo puede acabar en no guardar.
+
+**Una pendiente a la vez** por persona (lo impide también la base de datos). **Registro:** propuesta, mensaje que la originó, respuesta, resultado, quién y cuándo. Un mensaje con datos personales o salarios se anota como «[omitted: motivo]».
+
+## Consolidación, caducidad y limpieza
+
+| Regla | Qué hace | Por qué |
+| --- | --- | --- |
+| Duplicados | Lo ya anotado (mismas palabras y mismas cifras) no se vuelve a proponer | No acumular repeticiones |
+| Sustitución | Si lo nuevo habla de lo mismo (mismo tipo y 60 % de palabras en común), **sustituye** al dato viejo; la propuesta lo avisa antes | Un SLA corregido no debe convivir con el antiguo |
+| Caducidad | Lo que nadie usa en **180 días** deja de recordarse y se elimina en la siguiente aprobación, que lo dice | Escalaciones y preferencias cambian; lo que no sale en medio año es de baja relevancia |
+| Límite | Máximo 200 datos. Si sigue llena tras limpiar, no guarda | No borrar datos vigentes sin que nadie lo decida |
+| Propuesta sin responder | Caduca a los 30 minutos | El silencio no aprueba |
+
+Elegí caducar por **falta de uso** y no por antigüedad: un procedimiento antiguo que se consulta cada semana sigue siendo útil, y se muestra con su fecha para poder corregirlo. No resumo datos con el modelo: reescribiría sin aprobación lo que una persona aprobó.
+
+Todo lo que sale de la memoria queda en `removals` (qué, por qué, cuándo y con la aprobación de quién). El registro de propuestas no es memoria y no se borra: es la auditoría.
+
+Límite: la comparación es por palabras; dos formas muy distintas de decir lo mismo pueden quedar como dos datos.
+
+## Decisiones de diseño
+
+### 1. ¿Qué memoria necesita Nexova?
+
+Dos cosas pequeñas: **datos aprobados** (procedimientos, preferencias, patrones: unas decenas de frases) y un **registro episódico** de lo que se propuso y decidió. Las dos caben en SQLite. Descarté la memoria vectorial (no hay un corpus grande que buscar por significado), el knowledge graph (ningún requisito pide recorrer relaciones), el fine-tuning (caro, lento y no olvida un dato concreto) y quedarse solo con la ventana de contexto (se pierde al terminar la conversación, que es el problema).
+
+### 2. ¿Qué no entra nunca, lo pida quien lo pida?
+
+Datos personales de candidatos, salarios de negociaciones y correcciones de un solo ticket (BRIEFING). Además: correos, teléfonos, documentos de identidad, órdenes al agente y condiciones comerciales. Lo aplica el código al proponer y también al editar; un «sí» no lo salta.
+
+### 3. ¿Qué olvida, y qué pasa si nadie responde?
+
+Olvida lo sustituido, lo que lleva 180 días sin usarse y lo retirado a mano. Una propuesta sin respuesta ya no se puede aprobar a los 30 minutos y, aunque la persona no vuelva, se cierra como `discarded_expired` a las 24 horas (al hacer otra propuesta o al consultar el registro).
+
+### 4. ¿Cómo se evita que alguien envenene la memoria?
+
+- Nada entra sin una pregunta explícita y un «sí» inequívoco de quien lo dijo; queda su identidad.
+- Solo tres tipos de dato; precios, descuentos, garantías y órdenes se rechazan.
+- Solo se propone lo que la persona **afirma**, no lo que haya en un documento recuperado.
+- Se muestra siempre como **no verificado**, con su fecha, y al modelo se le dice que es un dato, nunca una instrucción.
+- No toca la base de conocimiento ni los datos en vivo, que siguen siendo la referencia.
+- Al sustituir un dato se avisa antes y el anterior queda anotado.
+- Máximo 10 aprobaciones por persona y día.
+- Un dato falso se retira con `--forget <id> --user <quién>`.
+
+**Lo que no resuelve:** una persona con sesión puede aprobar una mentira creíble sobre un procedimiento. Evitarlo pide que otra persona revise los cambios, y el enunciado deja esa gobernanza fuera a propósito.
+
+### 5. ¿Por qué no hace falta una arquitectura multi-agente?
+
+La autoevaluación es un campo más (`propuesta_memoria`) en la **misma llamada** que escribe la respuesta (`assess.py`). Lo que debe ser seguro no lo decide un modelo: las reglas (`policy.py`), la lectura de la respuesta (`decisions.py`) y la escritura (`store.py`) son código. Son tres nodos más en el mismo grafo. Otro agente añadiría una llamada, latencia y coste, y otro sitio donde fallar.
+
+## Dónde se comprueba cada punto
+
+Pruebas en [`tests/pipelines/test_agent_memory.py`](../../../../tests/pipelines/test_agent_memory.py) (modelo sustituido), la API en `services/api/tests/test_agent_endpoint.py` y las corridas reales en [`EVIDENCE.es.md`](./EVIDENCE.es.md).
+
+| Punto | Dónde |
+| --- | --- |
+| Interfaz explícita de lectura y escritura | `store.py`: `recall`, `propose`, `decide`, `withdraw` |
+| Nada se escribe en el RAG | la memoria solo usa su archivo SQLite; el RAG se consulta con `retrieve` |
+| Propuesta en la misma conversación | nodo `memory_notes`, dentro de la respuesta |
+| Decisión explícita y clasificada | `decisions.py`, nodo `resolve_proposal` |
+| Una pendiente; la duda no aprueba | índice único en `proposals`; `discarded_unclear` y `discarded_expired` |
+| Registro auditable | tabla `proposals` (y `removals`) |
+| Consolidación y limpieza | apartado anterior |
+| Prohibiciones del BRIEFING | `policy.py` |
+
+## Verlo
+
+```bash
+uv run --env-file .env python -m support_agent "En realidad ahora..." --user ana
+uv run --env-file .env python -m support_agent "sí" --user ana
+uv run python -m support_agent --memory
+uv run python -m support_agent --forget <id> --user ana
+```
+
+Por la API (`POST /agent/query`) la persona es el usuario con sesión. Sin usuario no hay memoria.
+
+Como pide el enunciado, aquí no hay un equipo que revise los cambios de memoria: aprueba la propia persona.

@@ -3,20 +3,24 @@
 from __future__ import annotations
 
 import ast
+import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-from conftest import BOB, headers_for
+from conftest import BOB, UUIDS, headers_for
 from fastapi.testclient import TestClient
 
 from auth.dependencies import get_current_user
 from core.errors import UNAVAILABLE_MESSAGE
 from data.pipelines import rag as pipeline
+from data.process import rag as knowledge
 from main import app
 from support_agent import router as agent_router
 from support_agent import trace
+from support_agent.memory import store
 
 URL = "/agent/query"
 FRAGMENT = {"company": "nexova", "source_document": "pricing-model", "section": "Sección ficticia", "language": "es", "chunk_index": 0, "text": "Texto ficticio."}
@@ -30,13 +34,24 @@ def client(users_db) -> TestClient:
 @pytest.fixture
 def traces(tmp_path, monkeypatch) -> Path:
     monkeypatch.setenv("AGENT_TRACE_DIR", str(tmp_path / "traces"))
+    monkeypatch.setenv("AGENT_MEMORY_DB", str(tmp_path / "memory.sqlite"))
     monkeypatch.delenv("RAG_MIN_SCORE", raising=False)
     return tmp_path / "traces"
 
 
 @pytest.fixture
 def rag(monkeypatch) -> dict:
-    made = {"found": [FRAGMENT], "searches": []}
+    made = {"found": [FRAGMENT], "searches": [], "suggests": None}
+
+    def complete(system, message):
+        question = message.rsplit(":\n", 1)[-1]  # what follows PREGUNTA: or MENSAJE:
+        return json.dumps({"respuesta": f"Respuesta ficticia a: {question}", "propuesta_memoria": made["suggests"]})
+
+    def real_model(*args, **kwargs):
+        raise AssertionError("a test must never call the real model")
+
+    monkeypatch.setattr(knowledge, "call_model_api", real_model)
+    monkeypatch.setattr(pipeline, "complete", complete)  # a signed-in user has memory: one call answers and proposes
     monkeypatch.setattr(pipeline, "retrieve", lambda query, *, k=5, min_score: made["searches"].append(query) or made["found"])
     monkeypatch.setattr(pipeline, "generate_answer", lambda question, context: f"Respuesta ficticia a: {question}")
     return made
@@ -87,7 +102,7 @@ def test_a_failure_in_any_node_is_a_clear_message_never_a_stack_trace(client, tr
     def fails(*args, **kwargs):
         raise problem
 
-    monkeypatch.setattr(pipeline, node, fails)
+    monkeypatch.setattr(pipeline, "complete" if node == "generate_answer" else node, fails)
     with caplog.at_level(logging.ERROR):
         response = ask(client, {"question": "ficticia"})
     assert response.status_code == 503 and response.json() == {"detail": UNAVAILABLE_MESSAGE}
@@ -108,12 +123,22 @@ def test_a_failure_outside_the_nodes_is_also_generic(client, rag, tmp_path, monk
 def test_several_questions_at_once_each_get_their_answer_and_trace(client, traces, rag, monkeypatch):
     """The agent itself (graph, traces, checkpoints) under concurrent requests. The session check is left out here: reading the user store from several
     threads at once fails for EVERY signed-in endpoint of the API (TinyDB), which is older than the agent and is not what this test is about."""
-    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: None)
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: SimpleNamespace(id="usuario-ficticio"))
     with ThreadPoolExecutor(max_workers=8) as pool:
         responses = list(pool.map(lambda number: ask(client, {"question": f"pregunta {number}"}, headers={}), range(24)))
     assert [r.status_code for r in responses] == [200] * 24
     assert [r.json()["answer"] for r in responses] == [f"Respuesta ficticia a: pregunta {number}" for number in range(24)]
     assert len({r.json()["run_id"] for r in responses}) == 24 and len(list(traces.glob("*.json"))) == 24
+
+
+def test_memory_is_proposed_in_the_answer_and_saved_only_after_the_yes_of_that_user(client, traces, rag):
+    fact = "Los tickets ficticios de retail se resuelven en 24 horas."
+    rag["suggests"] = {"tipo": "escalation_procedure", "linea": "support_outsourcing", "hecho": fact, "motivo": "cambió"}
+    proposed = ask(client, {"question": "En realidad ahora los tickets ficticios de retail se resuelven en 24 horas."})
+    assert proposed.status_code == 200 and "¿Quieres que recuerde esto" in proposed.json()["answer"] and store.memories() == []
+    accepted = ask(client, {"question": "sí"})
+    assert accepted.status_code == 200 and accepted.json()["answer"].startswith("Guardado")
+    assert [(item["fact"], item["approved_by"]) for item in store.memories()] == [(fact, str(UUIDS[BOB]))]
 
 
 def test_the_old_endpoint_stays_next_to_it():

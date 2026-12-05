@@ -88,6 +88,10 @@ Si piden cambiar o borrar algo ("cierra el ticket…"), el agente dice que solo 
 Cuando una pregunta necesita una herramienta **y** la base de conocimiento, al modelo se le indica que la parte en vivo ya está contestada: sin esa nota, el
 modelo real escribía que no tenía información sobre el ticket justo debajo de su estado.
 
+## Memoria
+
+Con un usuario identificado, el agente propone recordar correcciones y solo guarda lo que la persona aprueba. Tiene identidad propia (asistente interno de soporte) y usa la base de conocimiento como herramienta de solo lectura. El grafo gana tres nodos (`resolve_proposal`, `assess_statement`, `memory_notes`); sin usuario (las evaluaciones grabadas, la terminal sin `--user`) funciona como antes, con las instrucciones del RAG. Todo en [`memory/README.es.md`](./memory/README.es.md), y los dos ciclos reales en [`memory/EVIDENCE.es.md`](./memory/EVIDENCE.es.md).
+
 ## Se compila antes de ejecutarse
 
 `GRAPH` se compila al importar el paquete. `compile_graph()` lanza `GraphStructureError` ante una arista a un nodo que no existe, una arista condicional que no

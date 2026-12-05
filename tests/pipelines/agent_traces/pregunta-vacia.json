@@ -1,15 +1,15 @@
 {
   "case": "pregunta-vacia",
-  "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "2797ea1664964038a1409de79349eabf",
-  "started_at": "2026-12-04T19:55:43.991484+00:00",
+  "fingerprint": "f173850b06065624",
+  "run_id": "43375cebfd7a476aa92fb517dcf1c4b3",
+  "started_at": "2026-12-05T18:33:25.600240+00:00",
   "resumed_at": [],
   "question": "   ",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "seconds": 0.003,
+      "seconds": 0.004,
       "produced": {
         "error": "La pregunta está vacía: escribe qué quieres saber."
       },

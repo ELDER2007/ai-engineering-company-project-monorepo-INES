@@ -3,6 +3,7 @@
 ::
 
     START -> receive_question --(empty)--> END
+                   |--(a proposal is waiting)--> resolve_proposal --(yes, no, edit)--> END, or on to choose_sources
                    |
              choose_sources --> lookup_tickets --(no data)--> ticket_fallback
                    |                  |
@@ -11,6 +12,9 @@
                    +----------->  retrieve --> generate_answer | no_information
                                       |
                                compose_answer (only when a tool was used) -> END
+
+With a signed-in user there is also memory (``memory/``): a message that states something goes to ``assess_statement``, and whatever has to be said about the
+memory is added at the end by ``memory_notes``. Without one the graph is the same as before.
 
 Each source is visited only if ``choose_sources`` asked for it, in this order: tickets, inventory, knowledge base.
 
@@ -45,26 +49,43 @@ class NodeSpec:
 
 
 NODES: dict[str, NodeSpec] = {
-    "receive_question": NodeSpec(nodes.receive_question, frozenset({"question", "error"})),
+    "receive_question": NodeSpec(nodes.receive_question, frozenset({"question", "error", "pending", "memories"})),
+    "resolve_proposal": NodeSpec(nodes.resolve_proposal, frozenset({"decision", "answer", "question", "memories"})),
     "choose_sources": NodeSpec(nodes.choose_sources, frozenset({"sources", "requests", "reasons"})),
     "lookup_tickets": NodeSpec(nodes.lookup_tickets, frozenset({"tickets"})),
     "ticket_fallback": NodeSpec(nodes.ticket_fallback, frozenset({"tickets"})),
     "lookup_inventory": NodeSpec(nodes.lookup_inventory, frozenset({"inventory"})),
     "inventory_fallback": NodeSpec(nodes.inventory_fallback, frozenset({"inventory"})),
     "retrieve": NodeSpec(nodes.retrieve, frozenset({"context"})),
-    "generate_answer": NodeSpec(nodes.generate_answer, frozenset({"answer"})),
+    "generate_answer": NodeSpec(nodes.generate_answer, frozenset({"answer", "proposal"})),
+    "assess_statement": NodeSpec(nodes.assess_statement, frozenset({"answer", "proposal"})),
+    "memory_notes": NodeSpec(nodes.memory_notes, frozenset({"answer"})),
     "no_information": NodeSpec(nodes.no_information, frozenset({"answer"})),
     "compose_answer": NodeSpec(nodes.compose_answer, frozenset({"answer"})),
 }
 
 
 def route_after_question(state: AgentState) -> str:
-    return "stop" if state.get("error") else "search"
+    if state.get("error"):
+        return "stop"
+    return "reply" if state.get("pending") else "search"
+
+
+def route_after_proposal(state: AgentState) -> str:
+    """A yes, a no or an edit alone is already answered; another question in the message, or anything unclear, goes on."""
+    return "done" if state.get("answer") else "search"
+
+
+def has_memory_notes(state: AgentState) -> bool:
+    """Is there anything about the memory to add to the answer?"""
+    return bool(state.get("memories") or state.get("proposal") or state.get("decision"))
 
 
 def next_source(state: AgentState) -> str:
     """The first source still to be consulted; when none is left, put the answer together."""
     wanted = state.get("sources", [])
+    if "statement" in wanted:
+        return "statement"
     if "tickets" in wanted and "tickets" not in state:
         return "tickets"
     if "inventory" in wanted and "inventory" not in state:
@@ -89,7 +110,13 @@ def route_after_retrieval(state: AgentState) -> str:
 
 def route_after_answer(state: AgentState) -> str:
     """With only the knowledge base the answer is already complete."""
-    return "done" if state.get("sources") == ["rag"] else "compose"
+    if state.get("sources") != ["rag"]:
+        return "compose"
+    return "memory" if has_memory_notes(state) else "done"
+
+
+def route_to_end(state: AgentState) -> str:
+    return "memory" if has_memory_notes(state) else "done"
 
 
 def _checked(name: str, spec: NodeSpec) -> Callable[[AgentState], AgentState]:
@@ -114,16 +141,20 @@ def build_graph(specs: dict[str, NodeSpec] = NODES) -> StateGraph:
     after_tickets = {key: node for key, node in onwards.items() if key != "tickets"}
     after_inventory = {"rag": "retrieve", "compose": "compose_answer"}
     builder.add_edge(START, "receive_question")
-    builder.add_conditional_edges("receive_question", route_after_question, {"search": "choose_sources", "stop": END})
-    builder.add_conditional_edges("choose_sources", next_source, {key: onwards[key] for key in ("tickets", "inventory", "rag")})
+    ending = {"done": END, "memory": "memory_notes"}
+    builder.add_conditional_edges("receive_question", route_after_question, {"search": "choose_sources", "reply": "resolve_proposal", "stop": END})
+    builder.add_conditional_edges("resolve_proposal", route_after_proposal, {"search": "choose_sources", "done": END})
+    builder.add_conditional_edges("choose_sources", next_source, {**{key: onwards[key] for key in ("tickets", "inventory", "rag")}, "statement": "assess_statement"})
+    builder.add_conditional_edges("assess_statement", route_to_end, ending)
     builder.add_conditional_edges("lookup_tickets", route_after_tickets, {**after_tickets, "fallback": "ticket_fallback"})
     builder.add_conditional_edges("ticket_fallback", next_source, after_tickets)
     builder.add_conditional_edges("lookup_inventory", route_after_inventory, {**after_inventory, "fallback": "inventory_fallback"})
     builder.add_conditional_edges("inventory_fallback", next_source, after_inventory)
     builder.add_conditional_edges("retrieve", route_after_retrieval, {"answer": "generate_answer", "nothing_found": "no_information"})
-    builder.add_conditional_edges("generate_answer", route_after_answer, {"done": END, "compose": "compose_answer"})
-    builder.add_conditional_edges("no_information", route_after_answer, {"done": END, "compose": "compose_answer"})
-    builder.add_edge("compose_answer", END)
+    builder.add_conditional_edges("generate_answer", route_after_answer, {**ending, "compose": "compose_answer"})
+    builder.add_conditional_edges("no_information", route_after_answer, {**ending, "compose": "compose_answer"})
+    builder.add_conditional_edges("compose_answer", route_to_end, ending)
+    builder.add_edge("memory_notes", END)
     return builder
 
 

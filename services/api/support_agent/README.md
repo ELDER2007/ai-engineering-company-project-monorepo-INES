@@ -86,6 +86,10 @@ Asked to change or delete something ("cierra el ticket…"), the agent says it c
 When a question needs a tool **and** the knowledge base, the model is told that the live part is already answered: without that note the real model wrote that
 it had no information about the ticket, right under its state.
 
+## Memory
+
+With a signed-in user the agent proposes to remember corrections and only saves what the person approves. It has its own identity (internal support assistant) and uses the knowledge base as a read-only tool. The graph gains three nodes (`resolve_proposal`, `assess_statement`, `memory_notes`); without a user (the recorded evals, the terminal without `--user`) it works as before, with the instructions of the RAG. All of it in [`memory/README.md`](./memory/README.md), and the two real cycles in [`memory/EVIDENCE.es.md`](./memory/EVIDENCE.es.md) (in Spanish, as the agent answers).
+
 ## Compiled before it runs
 
 `GRAPH` is compiled when the package is imported. `compile_graph()` raises `GraphStructureError` for an edge to a node that does not exist, a conditional edge

@@ -145,6 +145,11 @@ def _request_completion(system: str, message: str, model: str) -> str:
         raise GenerationNotAvailable("the generation model did not answer in the expected form (choices[0].message.content)") from None
 
 
+def complete(system: str, message: str) -> str:
+    """What the generation model writes for these instructions and this message: for a consumer with its own output format (the memory of the agent)."""
+    return _text(_request_completion(system, message, _generation_model()), "answer: the generation model wrote nothing")
+
+
 def generate_answer(question: str, context: list[dict]) -> str:
     """The answer the generation model writes for ``question`` using ``context`` (payloads, as ``retrieve()`` gives them; it may be empty)."""
     system, message = build_prompt(question, context)

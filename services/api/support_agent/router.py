@@ -15,7 +15,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from auth.dependencies import get_current_user
+from auth.dependencies import CurrentUser, get_current_user
 from core.errors import UNAVAILABLE_MESSAGE
 
 from .schemas import AgentAnswer, AgentQuestion
@@ -34,9 +34,9 @@ router = APIRouter(prefix="/agent", tags=["support agent"], dependencies=[Depend
     responses={401: {"description": "No valid session"}, 422: {"description": "The question is empty or the body is not just a question"},
                503: {"description": "The agent cannot answer right now (the reason is in the server log and in the trace)"}},
 )
-def ask(body: AgentQuestion) -> AgentAnswer:
+def ask(body: AgentQuestion, current: CurrentUser) -> AgentAnswer:
     try:
-        run = run_agent(body.question)
+        run = run_agent(body.question, user=str(current.id))  # the memory records who approved what
     except AgentRunError as problem:  # a node failed
         logger.error("Agent run %s failed in the node %s: %s", problem.run_id, problem.node, problem.reason)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE_MESSAGE, headers={"X-Agent-Run-Id": problem.run_id}) from None
