@@ -6,6 +6,7 @@
     uv run python -m support_agent --forget <memory id> --user ana    # take out a fact that turned out to be false (it stays on record)
     uv run python -m support_agent --assign-client "Logify GmbH" --user <user id>    # which company a customer's account belongs to (the guardrails need it)
     uv run python -m support_agent --accounts                # which companies have a user linked (never the ids' data, only company names)
+    uv run python -m support_agent --guardrails [--since-days 7]    # how many times each guardrail was activated, by kind (never the text of anything)
     uv run python -m support_agent --checkpoints <run id>    # the state saved at every step
     uv run --env-file .env python -m support_agent --resume <run id>    # go on with a run that failed
 """
@@ -16,7 +17,7 @@ import argparse
 import json
 import sys
 
-from .guardrails import accounts
+from .guardrails import accounts, events
 from .memory import store
 from .trace import AgentRunError, checkpoints, read_trace, resume_agent, run_agent, trace_folder
 
@@ -31,7 +32,9 @@ def main(argv: list[str] | None = None) -> int:
     wanted.add_argument("--memory", action="store_true", help="print the approved memories and the record of every proposal")
     wanted.add_argument("--forget", metavar="MEMORY_ID", help="withdraw a fact from the memory; needs --user, who is recorded")
     wanted.add_argument("--assign-client", metavar="COMPANY", help="link --user to this client company: that account sees only its tickets and answers")
+    wanted.add_argument("--guardrails", action="store_true", help="print how many times each guardrail was activated, by kind of failure")
     wanted.add_argument("--accounts", action="store_true", help="print the client companies that have a user linked")
+    parser.add_argument("--since-days", type=int, default=None, metavar="N", help="with --guardrails: only the last N days")
     parser.add_argument("--user", default="", help="who asks: turns the memory on and records who approved what (without it there is no memory)")
     arguments = parser.parse_args(argv)
     if arguments.forget:
@@ -47,6 +50,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: say which account with --user, and a company of 1 to 120 characters ({problem})", file=sys.stderr)
             return 1
         print(f"linked to {' '.join(arguments.assign_client.split())}")
+        return 0
+    if arguments.guardrails:
+        print(json.dumps(events.summary(arguments.since_days), ensure_ascii=False, indent=2))
         return 0
     if arguments.accounts:
         print(json.dumps({"client_companies": accounts.known_clients()}, ensure_ascii=False, indent=2))

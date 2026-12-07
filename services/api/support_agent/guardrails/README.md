@@ -46,6 +46,21 @@ A complaint about an invoice that says "descuento" is support, not a request for
 * **Inventory** (stock of Nexova's own equipment) is not for customers.
 * **Traces never keep the text of an attack payload or of a held-back answer**: only codes (`scope:injection`, `sanitized:1`, `output:secret`).
 
+## Observability
+
+Every time a guardrail blocks, redirects, cleans or holds back something, it is **logged** (logger `nexova.guardrails`) and **counted**:
+
+```
+guardrail=message code=injection kind=security action=blocked count=1
+guardrail=answer code=contract kind=content action=held_back count=1
+guardrail=tools code=tool_malformed kind=structural action=fallback count=1
+```
+
+* `kind` is the type of failure of the briefing: **security** (injection, another client, credentials, contract terms, an order hidden in a document, a tool answer or a memory), **content** (an off-topic task, internal data, a leak or an invented ticket in an answer, small talk brought back to support) or **structural** (a malformed tool answer, an answer that is empty, too long or not plain text). The table is `events.KINDS`; a guardrail that is not in it cannot report.
+* No line, and no count, holds the text of a message, an answer or a document, nor who wrote it. If the file cannot be written the answer to the customer does not change.
+* **Summary**: `uv run python -m support_agent --guardrails [--since-days 7]`, or `GET /agent/guardrails/summary` (admins only: it is about everybody's use of the agent). Both give the total, the total by kind and the count of each guardrail.
+* **In a test session**: pytest prints at the end how many times each guardrail was activated during the session (hook in `tests/pipelines/conftest.py`). The agent suite gives, for example, `total 156: security 107, content 39, structural 10`, with the line of each guardrail.
+
 ## How each case was tested
 
 `tests/pipelines/test_agent_guardrails.py` (no real model, no Qdrant; the tickets come from the real company API and MCP server over throw-away data):

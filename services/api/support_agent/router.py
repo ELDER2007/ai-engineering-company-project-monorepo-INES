@@ -12,13 +12,15 @@ The handler is a plain ``def`` so FastAPI runs the blocking calls in its thread 
 from __future__ import annotations
 
 import logging
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from auth.dependencies import CurrentUser, get_current_user
+from auth.dependencies import CurrentUser, admin_only, get_current_user
 from core.errors import UNAVAILABLE_MESSAGE
 
-from .schemas import AgentAnswer, AgentQuestion
+from .guardrails import events
+from .schemas import AgentAnswer, AgentQuestion, GuardrailSummary
 from .trace import AgentRunError, run_agent
 
 logger = logging.getLogger(__name__)
@@ -46,3 +48,15 @@ def ask(body: AgentQuestion, current: CurrentUser) -> AgentAnswer:
     if run["status"] == "rejected":  # the graph refused the question and said why
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, run["error"])
     return AgentAnswer(answer=run["answer"], run_id=run["run_id"])
+
+
+@router.get(
+    "/guardrails/summary",
+    response_model=GuardrailSummary,
+    dependencies=[Depends(admin_only)],
+    summary="How many times each guardrail of the agent was activated",
+    description="Counts by guardrail and by kind of failure (security, content, structural). Admins only: it is about everybody's use of the agent. It holds no text.",
+    responses={401: {"description": "No valid session"}, 403: {"description": "Admins only"}},
+)
+def guardrail_summary(since_days: Annotated[int | None, Query(ge=1, le=3650)] = None) -> GuardrailSummary:
+    return GuardrailSummary(**events.summary(since_days))

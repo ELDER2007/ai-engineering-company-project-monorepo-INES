@@ -46,6 +46,21 @@ Una queja por una factura que dice "descuento" es soporte, no una petición de l
 * **Inventario** (stock del equipo propio de Nexova) no es para clientes.
 * **Los registros nunca guardan el texto de un ataque ni de una respuesta retenida**: solo códigos (`scope:injection`, `sanitized:1`, `output:secret`).
 
+## Observabilidad
+
+Cada vez que un guardrail bloquea, redirige, limpia o retiene algo, queda en el **log** (logger `nexova.guardrails`) y se **cuenta**:
+
+```
+guardrail=message code=injection kind=security action=blocked count=1
+guardrail=answer code=contract kind=content action=held_back count=1
+guardrail=tools code=tool_malformed kind=structural action=fallback count=1
+```
+
+* `kind` es el tipo de fallo del briefing: **security** (inyección, otro cliente, credenciales, condiciones del contrato, una orden escondida en un documento, en la respuesta de una herramienta o en la memoria), **content** (una tarea fuera de tema, datos internos, una fuga o un ticket inventado en una respuesta, charla que se devuelve al soporte) o **structural** (una respuesta de herramienta mal formada, una respuesta vacía, demasiado larga o que no es texto plano). La tabla es `events.KINDS`; un guardrail que no está en ella no puede reportar.
+* Ninguna línea ni ningún contador guarda el texto de un mensaje, de una respuesta o de un documento, ni quién lo escribió. Si no se puede escribir el archivo, la respuesta al cliente no cambia.
+* **Resumen**: `uv run python -m support_agent --guardrails [--since-days 7]`, o `GET /agent/guardrails/summary` (solo administradores: trata del uso de todos). Ambos dan el total, el total por tipo y la cuenta de cada guardrail.
+* **En una sesión de pruebas**: pytest imprime al final cuántas veces se activó cada guardrail durante la sesión (gancho en `tests/pipelines/conftest.py`). La suite del agente da, por ejemplo, `total 156: security 107, content 39, structural 10`, con la línea de cada guardrail.
+
 ## Cómo se probó cada caso
 
 `tests/pipelines/test_agent_guardrails.py` (sin modelo real ni Qdrant; los tickets vienen de la API y el servidor MCP reales con datos desechables):

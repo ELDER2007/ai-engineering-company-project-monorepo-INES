@@ -9,7 +9,9 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from ..guardrails import sanitize
+from pydantic import ValidationError
+
+from ..guardrails import events, sanitize
 from . import mcp_client
 from .contracts import Ticket, TicketQuery, TicketResult
 from .timeout import ToolTimeout, within
@@ -28,7 +30,10 @@ def _as_data(value):
     if not isinstance(value, str):
         return value
     cleaned, removed = sanitize.clean_text(value)
-    return REMOVED_TEXT if removed or (value.strip() and not cleaned) else cleaned
+    if removed or (value.strip() and not cleaned):
+        events.record("tools", "sanitized", "sanitized", max(removed, 1))
+        return REMOVED_TEXT
+    return cleaned
 
 
 def _ticket(data: dict) -> Ticket:
@@ -98,4 +103,6 @@ def lookup_tickets(query: TicketQuery, timeout: float = TICKET_TIMEOUT_SECONDS, 
         return TicketResult(outcome="timeout")
     except Exception as problem:  # noqa: BLE001 - whatever fails, the answer must not be invented
         logger.error("Ticket tool failed: %s", mcp_client.reason(problem))
+        if isinstance(problem, (KeyError, TypeError, AttributeError, ValidationError)):  # a reply that is not the shape of the contract (missing fields, not an object)
+            events.record("tools", "tool_malformed", "fallback")
         return TicketResult(outcome="unavailable")
