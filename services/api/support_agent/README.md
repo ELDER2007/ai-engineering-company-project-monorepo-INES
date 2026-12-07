@@ -88,11 +88,11 @@ it had no information about the ticket, right under its state.
 
 ## Guardrails
 
-With a signed-in customer the agent is protected in four layers (message, data, documents, answer): it refuses attacks and tasks that are not support, answers small talk in one line and goes back to the ticket, and never shows another company's tickets, commercial terms or credentials. Three nodes are added (`guard_input`, `chat_reply`, `guard_output`); a customer session has no memory, and without a user the graph works as before. `uv run python -m support_agent --assign-client "<company>" --user <id>` links an account to its company. All of it in [`guardrails/README.md`](./guardrails/README.md).
+With a signed-in customer the agent is protected in four layers (message, data, documents, answer): it refuses attacks and tasks that are not support, answers small talk in one line and goes back to the ticket, and never shows another company's tickets, commercial terms or credentials. Three nodes are added (`guard_input`, `chat_reply`, `guard_output`); only Nexova staff (role `admin` or `manager`) have memory, and without a user the graph works as before. `uv run python -m support_agent --assign-client "<company>" --user <id>` links an account to its company. All of it in [`guardrails/README.md`](./guardrails/README.md).
 
 ## Memory
 
-With a signed-in user the agent proposes to remember corrections and only saves what the person approves. It has its own identity (internal support assistant) and uses the knowledge base as a read-only tool. The graph gains three nodes (`resolve_proposal`, `assess_statement`, `memory_notes`); without a user (the recorded evals, the terminal without `--user`) it works as before, with the instructions of the RAG. All of it in [`memory/README.md`](./memory/README.md), and the two real cycles in [`memory/EVIDENCE.es.md`](./memory/EVIDENCE.es.md) (in Spanish, as the agent answers).
+With a signed-in member of Nexova staff (role `admin` or `manager`) the agent proposes to remember corrections and only saves what the person approves. It has its own identity (internal support assistant) and uses the knowledge base as a read-only tool. The graph gains three nodes (`resolve_proposal`, `assess_statement`, `memory_notes`); without a user (the recorded evals, the terminal without `--user`) it works as before, with the instructions of the RAG. All of it in [`memory/README.md`](./memory/README.md), and the two real cycles in [`memory/EVIDENCE.es.md`](./memory/EVIDENCE.es.md) (in Spanish, as the agent answers).
 
 ## Compiled before it runs
 

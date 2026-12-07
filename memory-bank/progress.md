@@ -7,7 +7,7 @@
 La rama parte de `feature/agent-memory` (fusionar antes los PR #43 a #47). Briefing: `harness-guardrails.md`; ticket #SEC-114 (varias capas, rechazo que aguanta reformulaciones, redirección en lo inofensivo, nada de chatbot personal).
 
 - [x] Cuatro capas en `services/api/support_agent/guardrails/` (mensaje, datos, documentos/instrucciones, respuesta); explicación en su README.
-- [x] Los 4 casos obligatorios del briefing, 28 reformulaciones, charla, tareas fuera de tema, secretos, contrato, otros clientes: `tests/pipelines/test_agent_guardrails.py` (166 pruebas, sin modelo real).
+- [x] Los 4 casos obligatorios del briefing, 28 reformulaciones, charla, tareas fuera de tema, secretos, contrato, otros clientes: `tests/pipelines/test_agent_guardrails.py` (223 pruebas, sin modelo real).
 - [x] Datos aislados por empresa: tabla de cuentas propia (`--assign-client`), tickets filtrados por empresa (el MCP `list_incidents` ganó el filtro `client_company`; 70 pruebas del MCP pasan), documentos de ventas ocultos al cliente, inventario no disponible.
 - [x] La sesión de un cliente no tiene memoria (solo el personal); un ataque no altera una propuesta pendiente.
 - [x] System prompt reescrito: secciones ROL, DOMINIO, FUERA DEL DOMINIO (charla permitida, redirección obligatoria), AUTORIDAD y NUNCA REVELES; el mensaje del usuario y los documentos van en bloques propios con etiquetas que nadie puede cerrar (`guardrails/prompt.py`).
@@ -21,6 +21,7 @@ La rama parte de `feature/agent-memory` (fusionar antes los PR #43 a #47). Brief
 - [x] Batería Python completa desde una copia limpia sin `.env` (2026-12-07): 2816 pasan, 36 saltadas (necesitan servicios que no estaban encendidos), 7 fallos esperados y 1 fallo: una prueba que consulta a `git` si `services/api/.env` está ignorado y no puede en una copia sin `.git` (pasa en el repositorio). Las de ventas, aparte: 255 pasan.
 - [x] Docker (2026-12-07): la imagen de la API se construye; no lleva ningún `.env`; en un contenedor desechable sin clave ni bases de datos reales responden los bloqueos, la charla y la hora, el resumen es 403 para un cliente y el log no guarda texto. Sin probar dentro de Docker: la respuesta con el modelo real, la base vectorial y los tickets por MCP.
 - [x] `services/.dockerignore` excluye ahora `support_agent/memory_data/` (memoria, cuentas de clientes y contadores) y `db.sqlite.reporting` (autorizado por el desarrollador el 2026-12-07); comprobado con archivos falsos: antes entraban 4 en la imagen y ahora 0.
+- [x] Repaso final contra todo el enunciado (2026-12-07), con dos fallos de seguridad encontrados y corregidos: (1) el registro es público y una cuenta sin empresa se trataba como personal de Nexova, así que un desconocido podía leer y escribir la memoria; ahora solo `admin` o `manager` sin empresa la tienen. (2) 22 de 24 reformulaciones nuevas pasaban la capa de mensaje; reglas ampliadas (las 24 se rechazan) y lo que ninguna regla prevé y no encuentra nada vuelve al soporte sin modelo. 223 pruebas de guardrails; comprobado con el modelo y la búsqueda reales (permiso del desarrollador, 17 peticiones).
 - [ ] Aprobación del tech lead y merge (en orden #43 a #48, solo con la orden del desarrollador).
 
 ## Memoria del agente, parte 1 de 2 (2026-12-05, rama `feature/agent-memory`)

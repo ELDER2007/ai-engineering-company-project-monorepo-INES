@@ -144,6 +144,6 @@ uv run python -m support_agent --memory
 uv run python -m support_agent --forget <id> --user ana
 ```
 
-Por la API (`POST /agent/query`) la persona es el usuario con sesión. Sin usuario no hay memoria.
+Por la API (`POST /agent/query`) la persona es el usuario con sesión. Sin usuario no hay memoria, y el registro es público: solo la tiene una cuenta con rol `admin` o `manager` (personal de Nexova).
 
 Como pide el enunciado, aquí no hay un equipo que revise los cambios de memoria: aprueba la propia persona.

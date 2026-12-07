@@ -22,6 +22,11 @@ CLIENT_HIDDEN_SOURCES = ("pricing", "objection")  # sales documents: tariffs and
 _LIVE = {"tickets": "tickets o incidencias", "inventory": "stock o inventario"}
 
 
+def _is_staff(state: AgentState) -> bool:
+    """Nexova's own person: signed in, said so by the caller (the role of the account) and not linked to a client company. Anybody else is treated as a customer."""
+    return bool(state.get("user") and state.get("staff") and not state.get("client"))
+
+
 def receive_question(state: AgentState) -> AgentState:
     """Take the question in: trimmed, or an error if there is none."""
     question = state.get("question")
@@ -30,7 +35,7 @@ def receive_question(state: AgentState) -> AgentState:
     update: AgentState = {"question": question.strip()}
     if state.get("user"):
         update["client"] = accounts.client_of(state["user"])
-    if state.get("user") and not update["client"]:  # read the memory (Nexova's own people only): what this person has not answered yet and what is known
+    if _is_staff({**state, **update}):  # read the memory (Nexova's own people only): what this person has not answered yet and what is known
         waiting = store.pending(state["user"])
         if waiting:
             update["pending"] = waiting
@@ -124,7 +129,7 @@ def resolve_proposal(state: AgentState) -> AgentState:
 
 def choose_sources(state: AgentState) -> AgentState:
     """Decide which sources the question needs (rules of ``routing.py``). It consults nothing."""
-    if state.get("user") and not state.get("client") and policy.worth_assessing(state["question"]):
+    if _is_staff(state) and policy.worth_assessing(state["question"]):
         return {"sources": ["statement"], "requests": {}, "reasons": ["cuenta algo nuevo o corregido: se evalúa si recordarlo"]}
     sources, requests, reasons = routing.plan(state["question"])
     if state.get("user") and "inventory" in sources:  # the stock of Nexova's own equipment is for its staff, not for a customer
@@ -177,8 +182,8 @@ def generate_answer(state: AgentState) -> AgentState:
         question += LIVE_DATA_ALREADY_ANSWERED.format(what=" y ".join(answered))
     if not state.get("user"):
         return {"answer": pipeline.generate_answer(question, state["context"])}
-    if state.get("client"):  # a customer: its own instructions, and no memory is read or proposed
-        written = pipeline.complete(prompt.for_customer(state["client"]), prompt.customer_message(question, state["context"]))
+    if not _is_staff(state):  # a customer, or an account nobody has vouched for: the customer instructions, and no memory is read or proposed
+        written = pipeline.complete(prompt.for_customer(state.get("client", "")), prompt.customer_message(question, state["context"]))
         return _held_back(state, written)
     return _assessed(state, *assess.with_knowledge(question, state["context"], state.get("memories", [])))
 
@@ -241,8 +246,13 @@ def memory_notes(state: AgentState) -> AgentState:
 
 
 def no_information(state: AgentState) -> AgentState:
-    """Nothing in the knowledge base is close enough: say so. No model is called, so nothing can be made up over an empty context."""
-    return {"answer": NO_INFORMATION}
+    """Nothing in the knowledge base is close enough: say so. No model is called, so nothing can be made up over an empty context. A customer is also told what
+    the agent is for and brought back to it: whatever no rule foresaw (another task, another subject) ends here and is not carried out."""
+    if not state.get("user") or _is_staff(state):
+        return {"answer": NO_INFORMATION}
+    if not scope.in_domain(state["question"]):
+        events.record("message", "out_of_domain", "redirected")  # nothing found and nothing of support in it
+    return {"answer": f"{NO_INFORMATION} {guard_texts.SUPPORT_PURPOSE} {guard_texts.ASK}"}
 
 
 def compose_answer(state: AgentState) -> AgentState:

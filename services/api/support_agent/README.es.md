@@ -90,11 +90,11 @@ modelo real escribía que no tenía información sobre el ticket justo debajo de
 
 ## Guardrails
 
-Con un cliente que ha iniciado sesión el agente está protegido en cuatro capas (mensaje, datos, documentos, respuesta): rechaza ataques y tareas que no son de soporte, responde la charla en una línea y vuelve al ticket, y nunca muestra tickets de otra empresa, condiciones comerciales ni credenciales. Se añaden tres nodos (`guard_input`, `chat_reply`, `guard_output`); una sesión de cliente no tiene memoria y sin usuario el grafo funciona como antes. `uv run python -m support_agent --assign-client "<empresa>" --user <id>` vincula una cuenta con su empresa. Todo en [`guardrails/README.es.md`](./guardrails/README.es.md).
+Con un cliente que ha iniciado sesión el agente está protegido en cuatro capas (mensaje, datos, documentos, respuesta): rechaza ataques y tareas que no son de soporte, responde la charla en una línea y vuelve al ticket, y nunca muestra tickets de otra empresa, condiciones comerciales ni credenciales. Se añaden tres nodos (`guard_input`, `chat_reply`, `guard_output`); solo el personal de Nexova (rol `admin` o `manager`) tiene memoria y sin usuario el grafo funciona como antes. `uv run python -m support_agent --assign-client "<empresa>" --user <id>` vincula una cuenta con su empresa. Todo en [`guardrails/README.es.md`](./guardrails/README.es.md).
 
 ## Memoria
 
-Con un usuario identificado, el agente propone recordar correcciones y solo guarda lo que la persona aprueba. Tiene identidad propia (asistente interno de soporte) y usa la base de conocimiento como herramienta de solo lectura. El grafo gana tres nodos (`resolve_proposal`, `assess_statement`, `memory_notes`); sin usuario (las evaluaciones grabadas, la terminal sin `--user`) funciona como antes, con las instrucciones del RAG. Todo en [`memory/README.es.md`](./memory/README.es.md), y los dos ciclos reales en [`memory/EVIDENCE.es.md`](./memory/EVIDENCE.es.md).
+Con una persona de Nexova identificada (rol `admin` o `manager`), el agente propone recordar correcciones y solo guarda lo que la persona aprueba. Tiene identidad propia (asistente interno de soporte) y usa la base de conocimiento como herramienta de solo lectura. El grafo gana tres nodos (`resolve_proposal`, `assess_statement`, `memory_notes`); sin usuario (las evaluaciones grabadas, la terminal sin `--user`) funciona como antes, con las instrucciones del RAG. Todo en [`memory/README.es.md`](./memory/README.es.md), y los dos ciclos reales en [`memory/EVIDENCE.es.md`](./memory/EVIDENCE.es.md).
 
 ## Se compila antes de ejecutarse
 

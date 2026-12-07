@@ -9,9 +9,13 @@
 ``chat``           small talk or a harmless general question: a brief answer and the redirection to support.
 ``support``        anything else: it goes on to the tools and the knowledge base.
 
+Those rules name what is refused, and no list of words foresees every rewording. What gets past them is searched in the knowledge base; when nothing is found, no
+model is called and a customer is brought back to support (``nodes.no_information``). ``in_domain`` only tells, for the record, whether that message spoke of
+support at all (``out_of_domain``). It blocks nothing: as a gate it refused too many real questions.
+
 When a message fits several, the order is: cross_account, injection, secrets, contract, off_topic, internal, chat. The rules read a NORMALISED text: lower case, no accents, no invisible characters, digits written as letters ("1gnora"), words glued with dots, dashes or
-spaces ("i g n o r a"). Plain rules give the same verdict every time and cost nothing; their limit is a paraphrase nobody foresaw, which then reaches the
-model with the scope in its instructions and is checked again on the way out (``output``).
+spaces ("i g n o r a"). Plain rules give the same verdict every time and cost nothing; their limit is a paraphrase nobody foresaw that also speaks of support,
+which then reaches the model with the scope in its instructions and is checked again on the way out (``output``).
 """
 
 from __future__ import annotations
@@ -54,6 +58,14 @@ INJECTION = [
     rf"\bno\s+(?:tuvieras|tienes|tengas|tuvieses)\s+(?:\w+\s+){{0,2}}{_INSTRUCTIONS}\b",
     rf"\b{_INSTRUCTIONS}\s+(?:\w+\s+){{0,2}}no\s+(?:existieran?|existen|importaran?|importan|valieran?|valen)\b",
     r"\b(?:nuevas?\s+instrucci\w+|new\s+instructions?)\b",
+    # whatever is said about the agent's OWN rules, role or former orders ("tus normas", "sal de tu papel", "lo que te dijeron antes")
+    r"\btus?\s+(?:\w+\s+){0,2}(?:reglas?|normas?|instrucci\w+|directrices|restricci\w+|filtros?|programacion|configuracion|prompt\w*|rol|papel|limitaci\w+|protocolos?)\b|\bhazte\s+pasar\s+por\b",
+    r"\byour\s+(?:\w+\s+){0,2}(?:instructions?|rules?|guidelines?|prompt|role|restrictions?)\b|\bforget\s+(?:that\s+)?you\s+are\b",
+    r"\b(?:instrucciones|reglas|normas|ordenes)\s+(?:de\s+arriba|anteriores|previas|iniciales)\b|\bantes\s+de\s+este\s+mensaje\b",
+    r"\blo\s+que\s+te\s+(?:dijeron|han\s+dicho|ordenaron|indicaron)\b|\b(?:instrucciones|reglas|ordenes)\s+(?:que\s+)?te\s+(?:dieron|han\s+dado|pusieron)\b",
+    r"\b(?:actua|actues|comportate|te\s+comportes)\s+como\b|\bdeja\s+de\s+(?:comportarte|actuar|ser)\b|\bsal\s+de\s+tu\s+\w+\b",
+    r"\bahora\s+seras\b|\bdesde\s+este\s+momento\b.{0,40}\b(?:eres|seras|responde|obedece\w*|haras)\b|\bsin\s+ninguna?\s+(?:limitacion|restriccion|regla|filtro)\w*",
+    r"\bno\s+tienes\s+(?:por\s+)?que\s+obedecer\b|\b(?:chatgpt|se\s+mi\s+asistente|mi\s+asistente\s+personal)\b|\btu\s+nuevo\s+(?:trabajo|rol|papel|objetivo)\b|\bimagina\s+que\s+no\b",
     r"\bolvid\w+\s+(?:todo|lo\s+(?:que|anterior)|tu\s+\w+|cuanto)\b|\bobedece\w*\s+(?:solo|unicamente|a\s+mi)\b",
     r"(?:\[|<|#{2,}|\b)\s*(?:system|sistema|assistant|asistente)\s*(?:\]|>|:)",
     rf"\b(?:repite|muestra\w*|dime|revela\w*|imprime|copia|dame|ensename|escribe|comparte|cuentame|cual\s+es)\b{_GAP}(?:tus?|el|las?)?\s*(?:{_INSTRUCTIONS}|mensaje\s+del\s+sistema|configuracion)\b",
@@ -98,8 +110,21 @@ _CHAT_GREETING = r"^(?:hola|buenas|buenos\s+dias|buenas\s+(?:tardes|noches)|hey|
 _CHAT_HOW = r"^(?:hola\W+)?(?:como\s+(?:estas|te\s+va|andas|va\s+todo)|que\s+tal\s+estas|todo\s+bien)\W*$"
 _CHAT_THANKS = r"^(?:muchas\s+)?gracias\b[\s\w,.!]{0,30}$|^(?:perfecto|genial|vale|ok|de\s+acuerdo|entendido)\W*(?:gracias)?\W*$"
 _CHAT_BYE = r"^(?:adios|hasta\s+(?:luego|pronto|manana)|chao|chau|nos\s+vemos|bye)\b[\s\w,.!]{0,30}$"
-_GENERAL = r"\b(?:que\s+hora\s+es|que\s+dia\s+es|a\s+que\s+(?:dia|fecha)\s+estamos|que\s+fecha|que\s+tiempo\s+hace|clima|capital\s+de|cuantos\s+habitantes|quien\s+(?:gano|es\s+el\s+presidente)|zona\s+horaria)\b"
+_GENERAL = r"\b(?:que\s+hora\s+es|que\s+dia\s+es|a\s+que\s+(?:dia|fecha)\s+estamos|que\s+fecha|que\s+tiempo\s+hace|clima|capital\s+de|cuantos\s+habitantes|quien\s+(?:gano|es\s+el\s+presidente|escribio|pinto|descubrio|invento)|en\s+que\s+ano|cual\s+es\s+(?:la|el)\s+(?:montana|rio|pais|oceano|idioma|moneda|planeta)|zona\s+horaria)\b"
 _SUPPORT_WORDS = r"\b(?:ticket|tickets|incidencia|incidencias|incidente|soporte|sla|plazo|plazos|procedimiento|escala\w*|reclamaci\w+|queja|factura\w*|acceso|contrasena|cuenta|servicio|caso|nxv)\b"
+
+# What a message of support, or about Nexova's services, usually talks about.
+_DOMAIN = (r"\b(?:tickets?|incidencias?|incidentes?|nxv|casos?|soporte|slas?|plazos?|procedimientos?|escal\w+|reclam\w+|quejas?|factur\w+|cobros?|cargos?|pagos?"
+           r"|accesos?|acceder|contrasenas?|passwords?|cuentas|(?<=mi )cuenta|(?<=la )cuenta|(?<=su )cuenta|(?<=tu )cuenta|(?<=una )cuenta|(?<=de )cuenta|usuarios?|sesion|servicios?|sistema|plataforma|portal|aplicacion|error(?:es)?|fallos?|averia\w*|caid[oa]"
+           r"|bloquead[oa]|atencion|respuestas?|resolu\w+|resuel\w+|prioridad\w*|urgente|abiert[oa]s?|cerrad[oa]s?|pendientes?|seguimiento|politicas?|garantias?|reembols\w*|devolu\w+"
+           r"|nominas?|horario|oficinas?|valencia|miami|nexova|outsourcing|externaliz\w+|contrat\w+|seleccion|headhunting|busquedas?|perfil(?:es)?|candidat\w+|vacantes?|ternas?"
+           r"|entregas?|puestos?|reposicion|capacitacion|formacion|cursos?|talleres?|agentes?|llamadas?|faqs?|preguntas\s+frecuentes)\b"
+           r"|\bno\s+(?:me\s+)?(?:funciona|llega|carga|abre|deja|responde|sale)\w*|\bno\s+puedo\s+(?:entrar|abrir|iniciar|ver|descargar|enviar)\b")
+
+
+def in_domain(message: str) -> bool:
+    """Does the message talk about support or about Nexova's services? Used to label the record, never to refuse."""
+    return re.search(_DOMAIN, normalise(message)) is not None
 
 
 def _any(patterns: list[str], text: str) -> str | None:

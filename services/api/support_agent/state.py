@@ -16,6 +16,7 @@ class AgentState(TypedDict, total=False):
     answer: str  # the final answer
     error: str  # why the question cannot be processed (an empty question); no answer then
     user: str  # who asks. Without it there is no memory: nothing is read, proposed or saved
+    staff: bool  # the signed-in person is Nexova's own (role admin or manager): only they have memory. Set by the caller, never from the message
     memories: list[dict]  # approved facts related to the question
     pending: dict  # the proposal this person has not answered yet
     decision: dict  # how the reply to that proposal was read: {"status": ...}

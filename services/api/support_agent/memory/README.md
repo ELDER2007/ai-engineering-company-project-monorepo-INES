@@ -144,6 +144,6 @@ uv run python -m support_agent --memory
 uv run python -m support_agent --forget <id> --user ana
 ```
 
-Through the API (`POST /agent/query`) the person is the signed-in user. Without a user there is no memory.
+Through the API (`POST /agent/query`) the person is the signed-in user. Without a user there is no memory, and sign-up is public: only an account with the role `admin` or `manager` (Nexova staff) has it.
 
 As the assignment says, there is no team reviewing memory changes here: the person approves.

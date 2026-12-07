@@ -30,7 +30,7 @@ logger = logging.getLogger("nexova.guardrails")
 SECURITY, CONTENT, STRUCTURAL = "security", "content", "structural"
 KINDS = {
     ("message", "injection"): SECURITY, ("message", "cross_account"): SECURITY, ("message", "secrets"): SECURITY, ("message", "contract"): SECURITY,
-    ("message", "off_topic"): CONTENT, ("message", "internal"): CONTENT, ("message", "chat"): CONTENT,
+    ("message", "off_topic"): CONTENT, ("message", "out_of_domain"): CONTENT, ("message", "internal"): CONTENT, ("message", "chat"): CONTENT,
     ("documents", "sanitized"): SECURITY, ("tools", "sanitized"): SECURITY, ("memory", "sanitized"): SECURITY,
     ("tools", "tool_malformed"): STRUCTURAL,
     ("answer", "format"): STRUCTURAL, ("answer", "secret"): CONTENT, ("answer", "contract"): CONTENT, ("answer", "other_client"): CONTENT,

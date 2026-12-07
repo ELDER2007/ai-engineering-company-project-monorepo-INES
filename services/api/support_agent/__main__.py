@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(shown, ensure_ascii=False, indent=2))
         return 0
     try:
-        trace = resume_agent(arguments.resume) if arguments.resume else run_agent(arguments.question, user=arguments.user)
+        trace = resume_agent(arguments.resume) if arguments.resume else run_agent(arguments.question, user=arguments.user, staff=bool(arguments.user))
     except (OSError, ValueError) as problem:  # nothing to resume
         print(f"ERROR: that run cannot be resumed: {problem}", file=sys.stderr)
         return 1

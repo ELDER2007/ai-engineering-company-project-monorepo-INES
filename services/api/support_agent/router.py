@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from auth.dependencies import CurrentUser, admin_only, get_current_user
 from core.errors import UNAVAILABLE_MESSAGE
+from users.schemas import Role
 
 from .guardrails import events
 from .schemas import AgentAnswer, AgentQuestion, GuardrailSummary
@@ -38,7 +39,7 @@ router = APIRouter(prefix="/agent", tags=["support agent"], dependencies=[Depend
 )
 def ask(body: AgentQuestion, current: CurrentUser) -> AgentAnswer:
     try:
-        run = run_agent(body.question, user=str(current.id))  # the memory records who approved what
+        run = run_agent(body.question, user=str(current.id), staff=current.role in (Role.admin, Role.manager))  # sign-up is public: only these roles are Nexova's own
     except AgentRunError as problem:  # a node failed
         logger.error("Agent run %s failed in the node %s: %s", problem.run_id, problem.node, problem.reason)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE_MESSAGE, headers={"X-Agent-Run-Id": problem.run_id}) from None

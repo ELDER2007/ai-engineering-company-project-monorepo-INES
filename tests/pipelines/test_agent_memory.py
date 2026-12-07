@@ -59,7 +59,7 @@ def model(monkeypatch) -> dict:
 @pytest.fixture
 def ask(tmp_path):
     def run(message: str, user: str = "ana") -> dict:
-        return trace.run_agent(message, folder=tmp_path / "traces", user=user)
+        return trace.run_agent(message, folder=tmp_path / "traces", user=user, staff=True)
 
     return run
 
