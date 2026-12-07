@@ -42,6 +42,8 @@ Other changes
   API contract and packages/ are not touched
 - python -m support_agent --assign-client / --accounts link an account to its
   company
+- services/.dockerignore keeps the local data of the agent (memory, accounts,
+  counters) and a local reporting database out of the API image
 
 Verification
 - 166 new tests: the four cases of the briefing, 28 rewordings of the attack,
@@ -55,7 +57,10 @@ Verification
 - Full Python suite from a clean copy with no .env: 2816 pass, 36 skipped (they
   need services that were not running), 7 expected failures and 1 failure that
   belongs to the copy (the test asks git whether .env is ignored and the copy has
-  no .git; it passes in the repository). The sales tests were not run (untouched)
+  no .git; it passes in the repository). The sales tests, run apart: 255 pass
+- Docker: the API image builds, holds no .env, and a throw-away container with no
+  key and no real database refuses, redirects and counts as expected; the real
+  model, the vector database and the MCP tickets were not tried inside Docker
 - The workflow agent-guardrails.yml ran on pull request #48 and passed
 
 Known limits

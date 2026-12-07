@@ -18,7 +18,9 @@ La rama parte de `feature/agent-memory` (fusionar antes los PR #43 a #47). Brief
 - [x] 12 trazas regrabadas con el modelo real (permiso del desarrollador, 2026-12-07): mismos nodos; 48 evaluaciones pasan.
 - [x] Evidencia con el modelo real del caso 4, de una pregunta general y de una pregunta normal de soporte (`guardrails/EVIDENCE.es.md`).
 - [x] Enunciado completo recibido y revisado (los 9 puntos de evaluación están en la tabla del README de `guardrails/`); commit profesional 15; push y PR #48 hacia `main` del fork (2026-12-07, con la orden del desarrollador); CI de GitHub en verde.
-- [x] Batería Python completa desde una copia limpia sin `.env` (2026-12-07): 2816 pasan, 36 saltadas (necesitan servicios que no estaban encendidos), 7 fallos esperados y 1 fallo: una prueba que consulta a `git` si `services/api/.env` está ignorado y no puede en una copia sin `.git` (pasa en el repositorio); las pruebas de ventas no se ejecutaron (no se tocaron).
+- [x] Batería Python completa desde una copia limpia sin `.env` (2026-12-07): 2816 pasan, 36 saltadas (necesitan servicios que no estaban encendidos), 7 fallos esperados y 1 fallo: una prueba que consulta a `git` si `services/api/.env` está ignorado y no puede en una copia sin `.git` (pasa en el repositorio). Las de ventas, aparte: 255 pasan.
+- [x] Docker (2026-12-07): la imagen de la API se construye; no lleva ningún `.env`; en un contenedor desechable sin clave ni bases de datos reales responden los bloqueos, la charla y la hora, el resumen es 403 para un cliente y el log no guarda texto. Sin probar dentro de Docker: la respuesta con el modelo real, la base vectorial y los tickets por MCP.
+- [x] `services/.dockerignore` excluye ahora `support_agent/memory_data/` (memoria, cuentas de clientes y contadores) y `db.sqlite.reporting` (autorizado por el desarrollador el 2026-12-07); comprobado con archivos falsos: antes entraban 4 en la imagen y ahora 0.
 - [ ] Aprobación del tech lead y merge (en orden #43 a #48, solo con la orden del desarrollador).
 
 ## Memoria del agente, parte 1 de 2 (2026-12-05, rama `feature/agent-memory`)
