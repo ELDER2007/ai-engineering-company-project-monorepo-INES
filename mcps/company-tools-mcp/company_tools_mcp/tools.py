@@ -138,13 +138,14 @@ def register(mcp: FastMCP, auth: MCPAuth, incidents: IncidentsApi, inventory: In
         status: Annotated[list[Status] | None, Field(description="Only tickets in any of these statuses, for example [\"open\", \"in_progress\"]")] = None,
         category: Annotated[list[Category] | None, Field(description="Only tickets of any of these categories")] = None,
         limit: Annotated[int, Field(ge=1, le=20, description="How many tickets to return at most")] = 10,
+        client_company: Annotated[str | None, Field(description="Only tickets of this client company (the API matches names that contain it, so read each ticket with get_incident to see its exact client_company)", min_length=1, max_length=120)] = None,
     ) -> IncidentList:
-        """Search tickets by status and category, the newest first. ``total`` counts all that match; ``items`` holds at most ``limit``.
+        """Search tickets by status, category and client company, the newest first. ``total`` counts all that match; ``items`` holds at most ``limit``.
 
         Permission: incidents:read. Errors: missing_required_scopes, upstream_auth, upstream_unavailable.
         """
         _require(auth, TOOL_SCOPES["list_incidents"])
-        params = {key: value for key, value in (("status", status), ("category", category)) if value} | {"page_size": limit}
+        params = {key: value for key, value in (("status", status), ("category", category), ("client_company", client_company)) if value} | {"page_size": limit}
         return IncidentList(**await incidents.list(params))
 
     @mcp.tool(annotations={"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False})

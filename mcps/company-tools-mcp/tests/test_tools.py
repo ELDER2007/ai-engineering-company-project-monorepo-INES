@@ -197,6 +197,9 @@ def test_a_ticket_is_created_read_edited_and_taken_through_its_life_cycle(server
 
     listed, error = call(server, "list_incidents", {"status": ["resolved"], "category": ["ACCESS"], "limit": 5})
     assert error is None and made["id"] in [item["id"] for item in listed["items"]] and listed["total"] >= 1
+    mine, error = call(server, "list_incidents", {"client_company": "Empresa Demo", "limit": 20})  # the company API's own filter ("contains")
+    assert error is None and mine["total"] == company["direct"].get("/api/incidents", params={"client_company": "Empresa Demo"}).json()["total"] >= 1
+    assert all(call(server, "get_incident", {"incident_id": item["id"]})[0]["client_company"] == "Empresa Demo" for item in mine["items"])
     both, error = call(server, "list_incidents", {"status": ["open", "resolved"], "limit": 20})  # any of them, as the company API does
     assert error is None and both["total"] == sum(company["direct"].get("/api/incidents", params={"status": status}).json()["total"] for status in ("open", "resolved"))
 

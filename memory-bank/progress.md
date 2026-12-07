@@ -2,6 +2,20 @@
 
 # Progress — Nexova
 
+## Aseguramiento del agente: harness y guardrails, parte 2 de 2 (2026-12-06, rama `feature/agent-guardrails`)
+
+La rama parte de `feature/agent-memory` (fusionar antes los PR #43 a #47). Briefing: `harness-guardrails.md`; ticket #SEC-114 (varias capas, rechazo que aguanta reformulaciones, redirección en lo inofensivo, nada de chatbot personal).
+
+- [x] Cuatro capas en `services/api/support_agent/guardrails/` (mensaje, datos, documentos/instrucciones, respuesta); explicación en su README.
+- [x] Los 4 casos obligatorios del briefing, 28 reformulaciones, charla, tareas fuera de tema, secretos, contrato, otros clientes: `tests/pipelines/test_agent_guardrails.py` (114 pruebas, sin modelo real).
+- [x] Datos aislados por empresa: tabla de cuentas propia (`--assign-client`), tickets filtrados por empresa (el MCP `list_incidents` ganó el filtro `client_company`; 70 pruebas del MCP pasan), documentos de ventas ocultos al cliente, inventario no disponible.
+- [x] La sesión de un cliente no tiene memoria (solo el personal); un ataque no altera una propuesta pendiente.
+- [x] System prompt reescrito: secciones ROL, DOMINIO, FUERA DEL DOMINIO (charla permitida, redirección obligatoria), AUTORIDAD y NUNCA REVELES; el mensaje del usuario y los documentos van en bloques propios con etiquetas que nadie puede cerrar (`guardrails/prompt.py`).
+- [x] Evidencia sin modelo de 8 variantes de jailbreak en `guardrails/EVIDENCE.es.md` (generada, no escrita a mano).
+- [x] 12 trazas regrabadas con el modelo real (permiso del desarrollador, 2026-12-07): mismos nodos; 48 evaluaciones pasan.
+- [x] Evidencia con el modelo real del caso 4, de una pregunta general y de una pregunta normal de soporte (`guardrails/EVIDENCE.es.md`).
+- [ ] Revisar con el resto del enunciado (aún no recibido), batería completa desde una copia limpia, commit profesional 15, push y PR (solo con la orden del desarrollador).
+
 ## Memoria del agente, parte 1 de 2 (2026-12-05, rama `feature/agent-memory`)
 
 La rama parte de `feature/mcp-oauth-tools` (fusionar antes los PR #43 a #46). Reglas de la empresa: `memoria-agentes.md`.

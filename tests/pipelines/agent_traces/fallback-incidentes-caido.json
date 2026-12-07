@@ -1,15 +1,15 @@
 {
   "case": "fallback-incidentes-caido",
-  "fingerprint": "f173850b06065624",
-  "run_id": "ce872056460043138de76c9718a23e49",
-  "started_at": "2026-12-05T18:33:53.920616+00:00",
+  "fingerprint": "356d2791abcb7fac",
+  "run_id": "03c07845ecf649c28bab741a14544168",
+  "started_at": "2026-12-07T02:10:35.577591+00:00",
   "resumed_at": [],
   "question": "¿En qué estado está el ticket NXV-000054?",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "seconds": 0.003,
+      "seconds": 0.002,
       "produced": {
         "question": "¿En qué estado está el ticket NXV-000054?"
       },
@@ -18,7 +18,7 @@
     {
       "order": 2,
       "node": "choose_sources",
-      "seconds": 0.004,
+      "seconds": 0.003,
       "produced": {
         "sources": [
           "tickets"
@@ -39,7 +39,7 @@
     {
       "order": 3,
       "node": "lookup_tickets",
-      "seconds": 0.18,
+      "seconds": 0.125,
       "produced": {
         "tickets": {
           "outcome": "unavailable",
@@ -53,7 +53,7 @@
     {
       "order": 4,
       "node": "ticket_fallback",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "produced": {
         "tickets": {
           "outcome": "unavailable",

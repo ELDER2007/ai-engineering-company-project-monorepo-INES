@@ -94,6 +94,13 @@ Resuelta el 2026-09-11, confirmada con el usuario: se siguió la estructura del 
 - Una sola llamada al modelo da la respuesta y `propuesta_memoria`; las reglas, la lectura de la decisión y la escritura son código. Justificación: `services/api/support_agent/memory/README.es.md`.
 - Solo hay memoria con usuario identificado.
 
+## Guardrails del agente (2026-12-06)
+
+- Cuatro capas independientes (mensaje, datos, documentos, respuesta); ninguna confía en que el modelo obedezca. Nodos `guard_input`, `chat_reply` y `guard_output`, solo activos con un cliente identificado: sin usuario el grafo no cambia. Detalle: `services/api/support_agent/guardrails/README.es.md`.
+- La empresa del cliente sale de `accounts.sqlite` (junto a la memoria; `AGENT_ACCOUNTS_DB` para cambiarla), no del mensaje ni del modelo de usuarios (su forma guardada es un contrato). Sin empresa: no se muestra ningún ticket.
+- El servidor MCP `company-tools-mcp` admite `client_company` en `list_incidents` (la API compara con «contiene»; el agente confirma la empresa exacta con `get_incident`). No se cambió el contrato de la API ni `packages/`.
+- Documentos de ventas (tarifas, objeciones) no se recuperan para clientes; la memoria es solo del personal.
+
 ## Próxima decisión técnica pendiente
 
 Ninguna bloqueante para el Hito 1. A futuro: si se reutiliza `src/` o `packages/shared` desde `uis/website/`, decidir cómo se referencia (workspace de npm en la raíz vs. import relativo).

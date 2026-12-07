@@ -23,7 +23,7 @@ from support_agent import trace
 from support_agent.memory import store
 
 URL = "/agent/query"
-FRAGMENT = {"company": "nexova", "source_document": "pricing-model", "section": "Sección ficticia", "language": "es", "chunk_index": 0, "text": "Texto ficticio."}
+FRAGMENT = {"company": "nexova", "source_document": "service-lines", "section": "Sección ficticia", "language": "es", "chunk_index": 0, "text": "Texto ficticio."}
 
 
 @pytest.fixture
@@ -35,6 +35,7 @@ def client(users_db) -> TestClient:
 def traces(tmp_path, monkeypatch) -> Path:
     monkeypatch.setenv("AGENT_TRACE_DIR", str(tmp_path / "traces"))
     monkeypatch.setenv("AGENT_MEMORY_DB", str(tmp_path / "memory.sqlite"))
+    monkeypatch.setenv("AGENT_ACCOUNTS_DB", str(tmp_path / "accounts.sqlite"))
     monkeypatch.delenv("RAG_MIN_SCORE", raising=False)
     return tmp_path / "traces"
 
@@ -70,7 +71,7 @@ def test_it_answers_with_the_graph_and_every_run_leaves_a_trace(client, traces, 
     assert response.status_code == 200 and set(response.json()) == {"answer", "run_id"}
     assert response.json()["answer"] == "Respuesta ficticia a: ¿Cuánto cuesta lo ficticio?"
     run = saved(traces, response.json()["run_id"])
-    assert [step["node"] for step in run["steps"]] == ["receive_question", "choose_sources", "retrieve", "generate_answer"]
+    assert [step["node"] for step in run["steps"]] == ["receive_question", "guard_input", "choose_sources", "retrieve", "generate_answer", "guard_output"]  # a signed-in user goes through the guardrails
 
 
 def test_with_nothing_found_it_says_so(client, traces, rag):

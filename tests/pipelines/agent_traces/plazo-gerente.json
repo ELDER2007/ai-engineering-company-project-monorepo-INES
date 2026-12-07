@@ -1,8 +1,8 @@
 {
   "case": "plazo-gerente",
-  "fingerprint": "f173850b06065624",
-  "run_id": "54f97b3feea2423189ea1835d76a9a5d",
-  "started_at": "2026-12-05T18:33:13.655827+00:00",
+  "fingerprint": "356d2791abcb7fac",
+  "run_id": "f90e44097c8b44e6886de2121098c8c8",
+  "started_at": "2026-12-07T02:09:46.638959+00:00",
   "resumed_at": [],
   "question": "¿Cuánto tardáis en encontrar un gerente?",
   "steps": [
@@ -18,7 +18,7 @@
     {
       "order": 2,
       "node": "choose_sources",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "produced": {
         "sources": [
           "rag"
@@ -33,7 +33,7 @@
     {
       "order": 3,
       "node": "retrieve",
-      "seconds": 1.426,
+      "seconds": 1.37,
       "produced": {
         "context": [
           {
@@ -73,7 +73,7 @@
     {
       "order": 4,
       "node": "generate_answer",
-      "seconds": 0.97,
+      "seconds": 3.178,
       "produced": {
         "answer": "Para un perfil gerencial (director o gerente), el tiempo promedio de entrega es de 6 semanas desde el briefing hasta la terna final, que incluye de 3 a 4 candidatos. Es un promedio basado en búsquedas anteriores exitosas, no una garantía contractual.\n\nFuente: hiring-process-sla, sección \"Tiempos de entrega comprometidos por tipo de búsqueda\"."
       },

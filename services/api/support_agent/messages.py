@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .guardrails.texts import NO_ACCOUNT as NO_CLIENT  # a customer whose account is linked to no company sees no ticket
+
 STATUS = {"open": "abierto", "in_progress": "en curso", "resolved": "resuelto", "discarded": "descartado"}
 CATEGORY = {"TECHNICAL": "técnica", "BILLING": "facturación", "ACCESS": "accesos", "HR_QUERY": "consulta de RR. HH.", "COMPLAINT": "queja"}
 ORIGIN = {"customer": "cliente", "branch": "sede", "internal": "interno"}
@@ -36,6 +38,8 @@ def tickets_found(result: dict, request: dict) -> str:
 def ticket_fallback(result: dict, request: dict) -> str:
     if result["outcome"] == "needs_id":
         return NEEDS_ID
+    if result["outcome"] == "no_client":
+        return NO_CLIENT
     if result["outcome"] == "not_found":
         return _missing(result["missing"]) if result.get("missing") else "El gestor de incidentes no tiene ningún ticket con esas condiciones."
     return CANNOT_CONFIRM_TICKET

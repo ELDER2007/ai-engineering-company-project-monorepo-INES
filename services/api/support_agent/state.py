@@ -20,6 +20,9 @@ class AgentState(TypedDict, total=False):
     pending: dict  # the proposal this person has not answered yet
     decision: dict  # how the reply to that proposal was read: {"status": ...}
     proposal: dict  # what the model suggested to remember, still to be checked and offered
+    client: str  # the client company of the signed-in customer, from ``guardrails.accounts`` (never from the message); "" when none is linked
+    verdict: str  # what ``guardrails.scope`` made of the message: support, chat or the kind of refusal
+    guard: list[str]  # codes of what the guardrails did in this run (a refusal, a sentence removed from a document, an answer held back): never the text itself
 
 
 # the type each field must have, taken from the state itself: a node that writes something else is stopped (LangGraph itself would not notice)

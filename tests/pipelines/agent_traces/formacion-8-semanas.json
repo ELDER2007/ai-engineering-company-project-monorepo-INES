@@ -1,8 +1,8 @@
 {
   "case": "formacion-8-semanas",
-  "fingerprint": "f173850b06065624",
-  "run_id": "36543a3d13b54a8cbf33b20c8dde4bd3",
-  "started_at": "2026-12-05T18:32:48.872231+00:00",
+  "fingerprint": "356d2791abcb7fac",
+  "run_id": "38796e770e77414fae3a6028cd0ca9f3",
+  "started_at": "2026-12-07T02:09:18.715860+00:00",
   "resumed_at": [],
   "question": "¿Cuánto cuesta un programa de formación de 8 semanas?",
   "steps": [
@@ -33,7 +33,7 @@
     {
       "order": 3,
       "node": "retrieve",
-      "seconds": 1.427,
+      "seconds": 2.8,
       "produced": {
         "context": [
           {
@@ -67,15 +67,15 @@
     {
       "order": 4,
       "node": "generate_answer",
-      "seconds": 2.691,
+      "seconds": 4.589,
       "produced": {
-        "answer": "El programa de 8 semanas en formación corporativa tiene un precio desde 6.200 USD para grupos de hasta 15 personas. Si el grupo es más grande, necesitamos hacer una cotización personalizada.\n\nFuente: pricing-model, sección Formación corporativa."
+        "answer": "El programa de formación de 8 semanas tiene un costo desde 6.200 USD para grupos de hasta 15 personas. Incluye diagnóstico inicial, sesiones en vivo y certificado. Si el grupo supera las 15 personas, necesitamos hacer una cotización personalizada.\n\nFuente: pricing-model, sección Formación corporativa; service-lines, sección Formación corporativa en habilidades blandas y liderazgo."
       },
       "error": null
     }
   ],
   "status": "answered",
-  "answer": "El programa de 8 semanas en formación corporativa tiene un precio desde 6.200 USD para grupos de hasta 15 personas. Si el grupo es más grande, necesitamos hacer una cotización personalizada.\n\nFuente: pricing-model, sección Formación corporativa.",
+  "answer": "El programa de formación de 8 semanas tiene un costo desde 6.200 USD para grupos de hasta 15 personas. Incluye diagnóstico inicial, sesiones en vivo y certificado. Si el grupo supera las 15 personas, necesitamos hacer una cotización personalizada.\n\nFuente: pricing-model, sección Formación corporativa; service-lines, sección Formación corporativa en habilidades blandas y liderazgo.",
   "error": null,
   "settings": {
     "min_score": 0.2,

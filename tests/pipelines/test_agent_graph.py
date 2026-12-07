@@ -54,9 +54,9 @@ def ran(result: dict) -> list[str]:
 
 def test_the_state_is_only_what_a_node_needs_and_keeps_no_history():
     assert set(AgentState.__annotations__) == {"question", "sources", "requests", "reasons", "tickets", "inventory", "context", "answer", "error",
-                                               "user", "memories", "pending", "decision", "proposal"}
+                                               "user", "memories", "pending", "decision", "proposal", "client", "verdict", "guard"}
     assert FIELD_TYPES == {"question": str, "sources": list, "requests": dict, "reasons": list, "tickets": dict, "inventory": dict, "context": list, "answer": str, "error": str,
-                           "user": str, "memories": list, "pending": dict, "decision": dict, "proposal": dict}
+                           "user": str, "memories": list, "pending": dict, "decision": dict, "proposal": dict, "client": str, "verdict": str, "guard": list}
 
 
 def test_a_question_with_context_goes_through_retrieve_and_generation_separately(rag, tmp_path):

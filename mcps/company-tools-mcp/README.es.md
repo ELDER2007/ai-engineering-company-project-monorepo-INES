@@ -26,7 +26,7 @@ descubre todo esto con `tools/list`: cada herramienta lleva su descripción, su 
 | Herramienta | Entradas (`*` = obligatoria) |
 | --- | --- |
 | `get_incident` | `incident_id`* (`NXV-000054`) |
-| `list_incidents` | `status` y `category` (listas: cualquiera de ellos), `limit` (1–20, por defecto 10) |
+| `list_incidents` | `status` y `category` (listas: cualquiera de ellos), `client_company` (nombres que lo contienen), `limit` (1–20, por defecto 10) |
 | `create_incident` | `title`*, `description`*, `category`*, `origin`*, `branch`* (`central` si no aplica), `client_company`, `agent_id`, `customer_email` |
 | `update_incident` | `incident_id`*, y al menos uno de los campos de `create_incident` |
 | `change_incident_status` | `incident_id`*, `status`*, `satisfaction_score` (1–5, solo con `resolved`), `discard_reason` (obligatorio con `discarded`) |

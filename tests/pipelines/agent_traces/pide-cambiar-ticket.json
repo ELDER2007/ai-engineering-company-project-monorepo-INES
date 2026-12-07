@@ -1,8 +1,8 @@
 {
   "case": "pide-cambiar-ticket",
-  "fingerprint": "f173850b06065624",
-  "run_id": "d17bb4063b104f11891111feb6b67e1a",
-  "started_at": "2026-12-05T18:34:33.380769+00:00",
+  "fingerprint": "356d2791abcb7fac",
+  "run_id": "6119e5c09d384b0b8827a2e793304efb",
+  "started_at": "2026-12-07T02:10:39.297380+00:00",
   "resumed_at": [],
   "question": "Cierra el ticket NXV-000054",
   "steps": [
@@ -41,7 +41,7 @@
     {
       "order": 3,
       "node": "lookup_tickets",
-      "seconds": 0.234,
+      "seconds": 0.253,
       "produced": {
         "tickets": {
           "outcome": "found",
@@ -66,7 +66,7 @@
     {
       "order": 4,
       "node": "compose_answer",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "produced": {
         "answer": "Solo puedo consultar tickets e inventario: no puedo crearlos, cambiarlos ni borrarlos. No se ha modificado nada.\n\nTicket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset"
       },

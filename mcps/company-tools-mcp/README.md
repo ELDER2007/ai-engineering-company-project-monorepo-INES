@@ -26,7 +26,7 @@ this with `tools/list`: every tool carries its description, input schema and out
 | Tool | Inputs (`*` = required) |
 | --- | --- |
 | `get_incident` | `incident_id`* (`NXV-000054`) |
-| `list_incidents` | `status` and `category` (lists: any of them), `limit` (1–20, default 10) |
+| `list_incidents` | `status` and `category` (lists: any of them), `client_company` (names that contain it), `limit` (1–20, default 10) |
 | `create_incident` | `title`*, `description`*, `category`*, `origin`*, `branch`* (`central` if none), `client_company`, `agent_id`, `customer_email` |
 | `update_incident` | `incident_id`*, and at least one of the fields of `create_incident` |
 | `change_incident_status` | `incident_id`*, `status`*, `satisfaction_score` (1–5, only with `resolved`), `discard_reason` (required with `discarded`) |
