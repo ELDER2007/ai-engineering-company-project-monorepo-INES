@@ -2,22 +2,24 @@
 
 # Progress — Nexova
 
-## Aseguramiento del agente: harness y guardrails, parte 2 de 2 (2026-12-06, rama `feature/agent-guardrails`)
+## Aseguramiento del agente: harness y guardrails, parte 2 de 2 (2026-12-06, rama `feature/agent-guardrails`, PR #48)
 
 La rama parte de `feature/agent-memory` (fusionar antes los PR #43 a #47). Briefing: `harness-guardrails.md`; ticket #SEC-114 (varias capas, rechazo que aguanta reformulaciones, redirección en lo inofensivo, nada de chatbot personal).
 
 - [x] Cuatro capas en `services/api/support_agent/guardrails/` (mensaje, datos, documentos/instrucciones, respuesta); explicación en su README.
-- [x] Los 4 casos obligatorios del briefing, 28 reformulaciones, charla, tareas fuera de tema, secretos, contrato, otros clientes: `tests/pipelines/test_agent_guardrails.py` (114 pruebas, sin modelo real).
+- [x] Los 4 casos obligatorios del briefing, 28 reformulaciones, charla, tareas fuera de tema, secretos, contrato, otros clientes: `tests/pipelines/test_agent_guardrails.py` (166 pruebas, sin modelo real).
 - [x] Datos aislados por empresa: tabla de cuentas propia (`--assign-client`), tickets filtrados por empresa (el MCP `list_incidents` ganó el filtro `client_company`; 70 pruebas del MCP pasan), documentos de ventas ocultos al cliente, inventario no disponible.
 - [x] La sesión de un cliente no tiene memoria (solo el personal); un ataque no altera una propuesta pendiente.
 - [x] System prompt reescrito: secciones ROL, DOMINIO, FUERA DEL DOMINIO (charla permitida, redirección obligatoria), AUTORIDAD y NUNCA REVELES; el mensaje del usuario y los documentos van en bloques propios con etiquetas que nadie puede cerrar (`guardrails/prompt.py`).
-- [x] Validación de la salida: forma esperada (no vacía, no larga, sin JSON ni bloques de código), sin tramos del system prompt ni etiquetas internas, sin credenciales, tarifas ni otros clientes; la hora de ciudades como Tokio se calcula y la redirección siempre cierra la respuesta (sin guardar aún).
-- [x] Anti-inyección: el texto libre de las herramientas (título y sede de un ticket) y los datos recordados se limpian como un documento; prueba con un modelo «obediente» que nunca debe ver una orden; prueba opcional con modelo vivo (`test_agent_guardrails_live.py`, se salta por defecto). Apagar una capa hace fallar la suite (comprobado a mano). Flujo de CI nuevo `.github/workflows/agent-guardrails.yml` (autorizado por el desarrollador el 2026-12-07): ejecuta estas pruebas en cada PR a `main` sin modelo vivo ni secretos; probado como lo haría GitHub, desde una copia limpia sin `.env`: 427 pruebas pasan.
+- [x] Validación de la salida: forma esperada (no vacía, no larga, sin JSON ni bloques de código), sin tramos del system prompt ni etiquetas internas, sin credenciales, tarifas ni otros clientes; la hora de ciudades como Tokio se calcula y la redirección siempre cierra la respuesta.
+- [x] Anti-inyección: el texto libre de las herramientas (título y sede de un ticket) y los datos recordados se limpian como un documento; prueba con un modelo «obediente» que nunca debe ver una orden; prueba opcional con modelo vivo (`test_agent_guardrails_live.py`, se salta por defecto). Apagar una capa hace fallar la suite (comprobado a mano). Flujo de CI nuevo `.github/workflows/agent-guardrails.yml` (autorizado por el desarrollador el 2026-12-07): ejecuta estas pruebas en cada PR a `main` sin modelo vivo ni secretos; probado como lo haría GitHub, desde una copia limpia sin `.env`: 444 pruebas pasan; ya se ejecutó en GitHub sobre el PR #48 y pasó (54 s).
 - [x] Observabilidad mínima: cada activación de un guardrail se registra (logger `nexova.guardrails`, con el tipo de fallo: estructural, de contenido o de seguridad) y se cuenta; resumen con `python -m support_agent --guardrails`, `GET /agent/guardrails/summary` (solo administradores) y al final de cada sesión de pruebas. Sin texto de nadie en el log ni en los contadores.
 - [x] Evidencia sin modelo de 8 variantes de jailbreak en `guardrails/EVIDENCE.es.md` (generada, no escrita a mano).
 - [x] 12 trazas regrabadas con el modelo real (permiso del desarrollador, 2026-12-07): mismos nodos; 48 evaluaciones pasan.
 - [x] Evidencia con el modelo real del caso 4, de una pregunta general y de una pregunta normal de soporte (`guardrails/EVIDENCE.es.md`).
-- [ ] Revisar con el resto del enunciado (aún no recibido), batería completa desde una copia limpia, commit profesional 15, push y PR (solo con la orden del desarrollador).
+- [x] Enunciado completo recibido y revisado (los 9 puntos de evaluación están en la tabla del README de `guardrails/`); commit profesional 15; push y PR #48 hacia `main` del fork (2026-12-07, con la orden del desarrollador); CI de GitHub en verde.
+- [x] Batería Python completa desde una copia limpia sin `.env` (2026-12-07): 2816 pasan, 36 saltadas (necesitan servicios que no estaban encendidos), 7 fallos esperados y 1 fallo: una prueba que consulta a `git` si `services/api/.env` está ignorado y no puede en una copia sin `.git` (pasa en el repositorio); las pruebas de ventas no se ejecutaron (no se tocaron).
+- [ ] Aprobación del tech lead y merge (en orden #43 a #48, solo con la orden del desarrollador).
 
 ## Memoria del agente, parte 1 de 2 (2026-12-05, rama `feature/agent-memory`)
 
