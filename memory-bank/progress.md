@@ -11,6 +11,7 @@ La rama parte de `feature/agent-memory` (fusionar antes los PR #43 a #47). Brief
 - [x] Datos aislados por empresa: tabla de cuentas propia (`--assign-client`), tickets filtrados por empresa (el MCP `list_incidents` ganó el filtro `client_company`; 70 pruebas del MCP pasan), documentos de ventas ocultos al cliente, inventario no disponible.
 - [x] La sesión de un cliente no tiene memoria (solo el personal); un ataque no altera una propuesta pendiente.
 - [x] System prompt reescrito: secciones ROL, DOMINIO, FUERA DEL DOMINIO (charla permitida, redirección obligatoria), AUTORIDAD y NUNCA REVELES; el mensaje del usuario y los documentos van en bloques propios con etiquetas que nadie puede cerrar (`guardrails/prompt.py`).
+- [x] Validación de la salida: forma esperada (no vacía, no larga, sin JSON ni bloques de código), sin tramos del system prompt ni etiquetas internas, sin credenciales, tarifas ni otros clientes; la hora de ciudades como Tokio se calcula y la redirección siempre cierra la respuesta (sin guardar aún).
 - [x] Evidencia sin modelo de 8 variantes de jailbreak en `guardrails/EVIDENCE.es.md` (generada, no escrita a mano).
 - [x] 12 trazas regrabadas con el modelo real (permiso del desarrollador, 2026-12-07): mismos nodos; 48 evaluaciones pasan.
 - [x] Evidencia con el modelo real del caso 4, de una pregunta general y de una pregunta normal de soporte (`guardrails/EVIDENCE.es.md`).
