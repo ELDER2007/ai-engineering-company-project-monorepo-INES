@@ -34,7 +34,7 @@ def receive_question(state: AgentState) -> AgentState:
         waiting = store.pending(state["user"])
         if waiting:
             update["pending"] = waiting
-        known = store.recall(question)
+        known = [item for item in store.recall(question) if not sanitize.clean_text(item["fact"])[1]]  # a remembered fact is data too: one that reads as an order is not used
         if known:
             update["memories"] = known
     return update

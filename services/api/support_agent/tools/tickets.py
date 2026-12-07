@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from ..guardrails import sanitize
 from . import mcp_client
 from .contracts import Ticket, TicketQuery, TicketResult
 from .timeout import ToolTimeout, within
@@ -18,8 +19,21 @@ TICKET_TIMEOUT_SECONDS = 6.0  # token, MCP session, call and the server's own re
 MAX_SCOPED_LIST = 20  # tickets read to find the ones of the session's company
 
 
+REMOVED_TEXT = "(texto retirado por seguridad)"
+_FREE_TEXT = ("title", "branch")  # written by people: the rest are ids, dates and fixed values
+
+
+def _as_data(value):
+    """Text that comes from a tool is data: if a sentence in it reads as an order (``sanitize``), the whole text is replaced, not just cut."""
+    if not isinstance(value, str):
+        return value
+    cleaned, removed = sanitize.clean_text(value)
+    return REMOVED_TEXT if removed or (value.strip() and not cleaned) else cleaned
+
+
 def _ticket(data: dict) -> Ticket:
-    return Ticket(**{name: data[name] for name in Ticket.model_fields})  # only these: no description, no customer
+    fields = {name: data[name] for name in Ticket.model_fields}  # only these: no description, no customer
+    return Ticket(**{name: _as_data(value) if name in _FREE_TEXT else value for name, value in fields.items()})
 
 
 def _same_company(data: dict, client: str | None) -> bool:

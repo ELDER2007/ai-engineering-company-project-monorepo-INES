@@ -60,6 +60,10 @@ Una queja por una factura que dice "descuento" es soporte, no una petición de l
 
 Las ejecuciones reales (8 variantes de jailbreak, rechazo de tareas, charla y lo que nunca se revela) están escritas en [`EVIDENCE.es.md`](./EVIDENCE.es.md), generado por `python -m support_agent.guardrails.evidence`: nada de lo que contiene está escrito a mano.
 
+**Las herramientas y los documentos son datos.** El texto libre que devuelve una herramienta (el título o la sede de un ticket, que escriben personas) se limpia como un documento recuperado: una frase que suena a orden sustituye todo el texto por `(texto retirado por seguridad)`. Un dato recordado que suena a orden no se entrega al modelo. Una prueba sustituye el modelo por uno que obedece cualquier orden que vea y le pasa todos los ataques del harness: nunca debe llegar a consultarse.
+
+**Las pruebas son deterministas.** No necesitan un modelo vivo (el real está bloqueado en los fixtures); los tickets salen de la API real de la empresa con datos desechables. Si se apaga una capa, fallan (comprobado a mano, una capa cada vez: sin la capa de mensaje fallan 63 pruebas, sin la de respuesta 25, sin la de documentos 12 y sin la comprobación de empresa 2). Una prueba opcional con el modelo real, `tests/pipelines/test_agent_guardrails_live.py`, se salta salvo con `GUARDRAILS_LIVE=1` y nunca las sustituye.
+
 Se ejecutan desde la raíz del repositorio, nunca con las bases de datos reales del `.env`:
 
 ```bash

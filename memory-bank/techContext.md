@@ -100,6 +100,7 @@ Resuelta el 2026-09-11, confirmada con el usuario: se siguió la estructura del 
 - La empresa del cliente sale de `accounts.sqlite` (junto a la memoria; `AGENT_ACCOUNTS_DB` para cambiarla), no del mensaje ni del modelo de usuarios (su forma guardada es un contrato). Sin empresa: no se muestra ningún ticket.
 - El servidor MCP `company-tools-mcp` admite `client_company` en `list_incidents` (la API compara con «contiene»; el agente confirma la empresa exacta con `get_incident`). No se cambió el contrato de la API ni `packages/`.
 - Documentos de ventas (tarifas, objeciones) no se recuperan para clientes; la memoria es solo del personal.
+- CI: `.github/workflows/agent-guardrails.yml` (pull request a `main`) ejecuta desde `services/api` las pruebas deterministas del agente; sin secretos y con las URLs de bases de datos vacías.
 
 ## Próxima decisión técnica pendiente
 
