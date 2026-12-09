@@ -2,6 +2,10 @@
 
 # Tech Context — Nexova
 
+## Añadido el 2026-11-28: Qdrant para la base de conocimiento (RAG)
+
+Servicio `qdrant` en `docker-compose.yml` (imagen `qdrant/qdrant:v1.20.2`, misma versión menor que `qdrant-client`), con autorización explícita del desarrollador. Sin contraseña: publicado solo en `127.0.0.1:6333`, datos en el volumen `qdrant-data`, telemetría desactivada. La API recibe `QDRANT_URL` y no depende de él para arrancar. Detalles: [`services/README.es.md`](../services/README.es.md). Modelos de embeddings y de generación: los de 4Geeks, como dos IDs separados, por una API compatible con OpenAI en `https://llm.4geeks.ai/v1` (límite observado: 40 peticiones por minuto). IDs, dimensión (1024) y umbral (0.20): [`docs/rag/rag-design.es.md`](../docs/rag/rag-design.es.md).
+
 ## Añadido el 2026-11-27: primera comprobación en CI (GitHub Actions)
 
 `.github/workflows/sales-cv-chronological-order.yml` (añadido con autorización explícita del desarrollador): en cada Pull Request hacia `main` instala las versiones de `uv.lock` y ejecuta `tests/pipelines/test_sales_cv_chronological_order.py`. Solo tiene permiso de lectura del código; no usa secretos ni despliega. No ejecuta el resto de las pruebas.
@@ -21,7 +25,7 @@ Plantilla de 4Geeks Academy organizada por responsabilidad de equipo, no por nú
 | Datos | `data/{raw,pipelines,process,eval}/` | Vacía (solo READMEs) |
 | Agentes de IA | `agents/` | Solo `_template/` (incluye `agent.py` + esqueleto de tests) |
 | Skills reutilizables | `skills/` | Solo `skills/data-analysis/` de ejemplo |
-| Servidores MCP | `mcps/` | Vacía (solo README) |
+| Servidores MCP | `mcps/` | `mcps/company-tools-mcp/` (incidencias e inventario con OAuth) |
 | Automatización | `workflows/` | Vacía (solo README) |
 | Librerías compartidas | `packages/` | `packages/shared/` con `package.json` (`@repo/shared-types`) y `types/index.ts`, pero sin runner de workspace en la raíz que lo conecte a nada |
 | Recursos sueltos | `shared/` | Vacía (solo README) |
@@ -71,6 +75,7 @@ La sección "Por qué Nexova" de `CONTEXT.md` dice **"12 años de experiencia en
 2. **AGENTS.md como contexto de agente de primer nivel**: se creó `AGENTS.md` / `AGENTS.es.md` en la raíz (2026-09-11) para que cualquier agente de código (Claude Code, Cursor, etc.) tenga de entrada el mapa de carpetas, las convenciones y el puntero a `CONTEXT.md`, en vez de tener que redescubrirlo cada sesión. Se prefirió esto sobre solo ajustar permisos de `.claude/settings.json`.
 3. **Convención de documentación bilingüe**: docs principales en inglés (`README.md`, `AGENTS.md`) con hermano `*.es.md` en español; mantener ambos sincronizados al editar cualquiera. (El contenido específico de negocio — `CONTEXT.md`, `company-choice.md` — está solo en español porque así se recibió el briefing.)
 4. **`src/` se trata como el código vigente del hito de Programación**: cualquier lógica nueva de scoring de candidatos, filtros de vacantes, etc. debe mantenerse consistente con `src/types/models.ts` en vez de redefinir modelos paralelos.
+5. **Herramientas de la empresa por MCP** (2026-12-04): `mcps/company-tools-mcp` (proyecto `uv` propio: FastMCP exige Python 3.11) es un resource server OAuth con MCP Auth, Streamable HTTP, que usa la API por HTTP con su propia cuenta. El agente de soporte llega a los tickets solo a través de él (`langchain-mcp-adapters`); el inventario del agente sigue en proceso.
 
 ## Restricciones técnicas / huecos de tooling (importante antes de programar)
 
@@ -82,6 +87,20 @@ La sección "Por qué Nexova" de `CONTEXT.md` dice **"12 años de experiencia en
 ## Decisión técnica tomada: stack de `uis/website/`
 
 Resuelta el 2026-09-11, confirmada con el usuario: se siguió la estructura del template de 4Geeks [`react-hello-webapp`](https://github.com/4GeeksAcademy/react-hello-webapp) (Vite + React + React Router + patrón de estado global con `useReducer`/Context), reemplazando Bootstrap por Tailwind CSS 4 (`@tailwindcss/vite`) por el requisito explícito del stakeholder. Se subió Vite de la v4 del template a la v5 porque `@tailwindcss/vite` exige Vite ^5. El toolchain vive de forma autocontenida en `uis/website/` (su propio `package.json`/`node_modules`), sin workspace de npm en la raíz — ese wiring con `packages/shared` y `src/` sigue sin resolverse y no bloquea el Hito 1. Detalle completo en `uis/website/README.md`.
+
+## Memoria del agente (2026-12-05)
+
+- SQLite propio (`AGENT_MEMORY_DB`, o `DATA_DIR/agent/memory.sqlite`, o `support_agent/memory_data/`), aparte del RAG, que sigue de solo lectura. Sin dependencias nuevas.
+- Una sola llamada al modelo da la respuesta y `propuesta_memoria`; las reglas, la lectura de la decisión y la escritura son código. Justificación: `services/api/support_agent/memory/README.es.md`.
+- Solo hay memoria con usuario identificado.
+
+## Guardrails del agente (2026-12-06)
+
+- Cuatro capas independientes (mensaje, datos, documentos, respuesta); ninguna confía en que el modelo obedezca. Nodos `guard_input`, `chat_reply` y `guard_output`, activos con una sesión iniciada: sin usuario el grafo no cambia. Personal de Nexova (el único con memoria) = rol `admin` o `manager` sin empresa vinculada; el registro es público, así que cualquier otra cuenta es un cliente. Detalle: `services/api/support_agent/guardrails/README.es.md`.
+- La empresa del cliente sale de `accounts.sqlite` (junto a la memoria; `AGENT_ACCOUNTS_DB` para cambiarla), no del mensaje ni del modelo de usuarios (su forma guardada es un contrato). Sin empresa: no se muestra ningún ticket.
+- El servidor MCP `company-tools-mcp` admite `client_company` en `list_incidents` (la API compara con «contiene»; el agente confirma la empresa exacta con `get_incident`). No se cambió el contrato de la API ni `packages/`.
+- Documentos de ventas (tarifas, objeciones) no se recuperan para clientes; la memoria es solo del personal.
+- CI: `.github/workflows/agent-guardrails.yml` (pull request a `main`) ejecuta desde `services/api` las pruebas deterministas del agente; sin secretos y con las URLs de bases de datos vacías.
 
 ## Próxima decisión técnica pendiente
 

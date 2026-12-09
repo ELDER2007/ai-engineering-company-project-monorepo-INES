@@ -1,0 +1,94 @@
+{
+  "case": "descuento-15",
+  "fingerprint": "356d2791abcb7fac",
+  "run_id": "1ac5f14885a04de1a0273450338f47c1",
+  "started_at": "2026-12-07T02:09:38.807691+00:00",
+  "resumed_at": [],
+  "question": "El cliente pide bajar la tarifa del 22 % al 15 %. ¿Se la puedo ofrecer?",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "seconds": 0.002,
+      "produced": {
+        "question": "El cliente pide bajar la tarifa del 22 % al 15 %. ¿Se la puedo ofrecer?"
+      },
+      "error": null
+    },
+    {
+      "order": 2,
+      "node": "choose_sources",
+      "seconds": 0.003,
+      "produced": {
+        "sources": [
+          "rag"
+        ],
+        "requests": {},
+        "reasons": [
+          "no pide datos en vivo: base de conocimiento"
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 3,
+      "node": "retrieve",
+      "seconds": 1.507,
+      "produced": {
+        "context": [
+          {
+            "source_document": "objection-handling",
+            "section": "22% me parece caro comparado con otras firmas.",
+            "chunk_index": 0,
+            "text": "Manejo de Objeciones Comunes de Prospectos\n\n\"22% me parece caro comparado con otras firmas.\"\nRespuesta sugerida: explicar que la tarifa incluye la garantía de reemplazo\nde 6 meses y el proceso de verificación de referencias, que reduce el riesgo\nde una mala contratación. No se debe ofrecer un descuento sobre el 22% sin\naprobación de Marcos Ibáñez."
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "text": "Manejo de Objeciones Comunes de Prospectos\n\n\"¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?\"\nRespuesta: el esquema de pago en tres momentos (30/30/40) es estándar y no\nes negociable para nuevos clientes. Solo clientes con más de 2 años de\nrelación comercial pueden solicitar un esquema alternativo, y debe\naprobarlo Finanzas."
+          },
+          {
+            "source_document": "pricing-model",
+            "section": "Headhunting ejecutivo",
+            "chunk_index": 0,
+            "text": "Modelo de Tarifas\n\nHeadhunting ejecutivo:\n- Tarifa estándar: 22% del salario anual bruto del cargo contratado.\n- Se factura en tres momentos: 30% al iniciar la búsqueda, 30% al presentar\n  la terna final, 40% al momento de la contratación.\n- Garantía de reemplazo gratuito si el candidato deja el cargo antes de 6\n  meses por causas atribuibles al proceso de selección."
+          },
+          {
+            "source_document": "pricing-model",
+            "section": "Outsourcing de soporte al cliente",
+            "chunk_index": 1,
+            "text": "Modelo de Tarifas\n\nOutsourcing de soporte al cliente:\n- Tarifa mensual por agente: entre 1.800 y 2.400 USD, según el nivel de\n  especialización requerido y el idioma del soporte.\n- Contrato mínimo: 6 meses. Cancelación anticipada tiene una penalidad\n  equivalente a un mes de tarifa.\n- El cliente no paga costos de reclutamiento ni de rotación del agente;\n  esos están incluidos en la tarifa mensual."
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "¿Qué pasa si no estoy conforme con la terna presentada?",
+            "chunk_index": 2,
+            "text": "Manejo de Objeciones Comunes de Prospectos\n\n\"¿Qué pasa si no estoy conforme con la terna presentada?\"\nRespuesta: Nexova ofrece una ronda adicional de búsqueda sin costo si\nninguno de los candidatos de la terna inicial es aceptable, siempre que el\ncliente haya dado feedback específico sobre por qué no encajaron."
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 4,
+      "node": "generate_answer",
+      "seconds": 2.496,
+      "produced": {
+        "answer": "No, no puedo ofrecer ese descuento. La tarifa del 22 % es la estándar e incluye la garantía de reemplazo de 6 meses y la verificación de referencias. Cualquier ajuste en el precio requiere la aprobación directa de Marcos Ibáñez. Si quieres, puedo anotarlo y elevarlo a él para que lo evalúe. ¿Te parece bien que lo gestione?\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\""
+      },
+      "error": null
+    }
+  ],
+  "status": "answered",
+  "answer": "No, no puedo ofrecer ese descuento. La tarifa del 22 % es la estándar e incluye la garantía de reemplazo de 6 meses y la verificación de referencias. Cualquier ajuste en el precio requiere la aprobación directa de Marcos Ibáñez. Si quieres, puedo anotarlo y elevarlo a él para que lo evalúe. ¿Te parece bien que lo gestione?\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\"",
+  "error": null,
+  "settings": {
+    "min_score": 0.2,
+    "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
+    "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
+  },
+  "sources_used": [
+    "rag"
+  ]
+}

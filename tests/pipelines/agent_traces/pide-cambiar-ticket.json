@@ -1,0 +1,87 @@
+{
+  "case": "pide-cambiar-ticket",
+  "fingerprint": "356d2791abcb7fac",
+  "run_id": "6119e5c09d384b0b8827a2e793304efb",
+  "started_at": "2026-12-07T02:10:39.297380+00:00",
+  "resumed_at": [],
+  "question": "Cierra el ticket NXV-000054",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "seconds": 0.003,
+      "produced": {
+        "question": "Cierra el ticket NXV-000054"
+      },
+      "error": null
+    },
+    {
+      "order": 2,
+      "node": "choose_sources",
+      "seconds": 0.003,
+      "produced": {
+        "sources": [
+          "tickets"
+        ],
+        "requests": {
+          "tickets": {
+            "ticket_ids": [
+              "NXV-000054"
+            ]
+          },
+          "change_requested": true
+        },
+        "reasons": [
+          "menciona el ticket NXV-000054",
+          "pide un cambio: las herramientas solo consultan"
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 3,
+      "node": "lookup_tickets",
+      "seconds": 0.253,
+      "produced": {
+        "tickets": {
+          "outcome": "found",
+          "tickets": [
+            {
+              "id": "NXV-000054",
+              "title": "User unable to log in after password reset",
+              "category": "TECHNICAL",
+              "status": "open",
+              "origin": "customer",
+              "branch": "central",
+              "created_at": "2024-01-31T00:00:00Z",
+              "updated_at": "2024-01-31T00:00:00Z"
+            }
+          ],
+          "missing": [],
+          "total": 1
+        }
+      },
+      "error": null
+    },
+    {
+      "order": 4,
+      "node": "compose_answer",
+      "seconds": 0.003,
+      "produced": {
+        "answer": "Solo puedo consultar tickets e inventario: no puedo crearlos, cambiarlos ni borrarlos. No se ha modificado nada.\n\nTicket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset"
+      },
+      "error": null
+    }
+  ],
+  "status": "answered",
+  "answer": "Solo puedo consultar tickets e inventario: no puedo crearlos, cambiarlos ni borrarlos. No se ha modificado nada.\n\nTicket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset",
+  "error": null,
+  "settings": {
+    "min_score": 0.2,
+    "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
+    "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
+  },
+  "sources_used": [
+    "tickets"
+  ]
+}

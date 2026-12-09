@@ -1,0 +1,21 @@
+[project]
+name = "company-tools-mcp"
+version = "0.1.0"
+description = "MCP server of Nexova's company tools (incidents and inventory), protected with OAuth through MCP Auth"
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp>=4.2.6",
+    "httpx>=0.29.0",
+    "mcpauth==0.2.0b1",
+]
+
+[dependency-groups]
+dev = [
+    "cryptography>=51.0.0",
+    "pyjwt[crypto]>=2.15.1",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "tests"]
+testpaths = ["tests"]

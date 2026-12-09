@@ -1,0 +1,137 @@
+{
+  "case": "tool-y-rag",
+  "fingerprint": "356d2791abcb7fac",
+  "run_id": "b6c5f1e8162946d88b6a2cb8960478c4",
+  "started_at": "2026-12-07T02:10:21.695590+00:00",
+  "resumed_at": [],
+  "question": "¿Cómo va el ticket NXV-000054 y qué pasa si la terna no me convence?",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "seconds": 0.002,
+      "produced": {
+        "question": "¿Cómo va el ticket NXV-000054 y qué pasa si la terna no me convence?"
+      },
+      "error": null
+    },
+    {
+      "order": 2,
+      "node": "choose_sources",
+      "seconds": 0.003,
+      "produced": {
+        "sources": [
+          "tickets",
+          "rag"
+        ],
+        "requests": {
+          "tickets": {
+            "ticket_ids": [
+              "NXV-000054"
+            ]
+          }
+        },
+        "reasons": [
+          "menciona el ticket NXV-000054",
+          "además pregunta por «terna», que está en la base de conocimiento"
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 3,
+      "node": "lookup_tickets",
+      "seconds": 0.233,
+      "produced": {
+        "tickets": {
+          "outcome": "found",
+          "tickets": [
+            {
+              "id": "NXV-000054",
+              "title": "User unable to log in after password reset",
+              "category": "TECHNICAL",
+              "status": "open",
+              "origin": "customer",
+              "branch": "central",
+              "created_at": "2024-01-31T00:00:00Z",
+              "updated_at": "2024-01-31T00:00:00Z"
+            }
+          ],
+          "missing": [],
+          "total": 1
+        }
+      },
+      "error": null
+    },
+    {
+      "order": 4,
+      "node": "retrieve",
+      "seconds": 1.386,
+      "produced": {
+        "context": [
+          {
+            "source_document": "objection-handling",
+            "section": "¿Qué pasa si no estoy conforme con la terna presentada?",
+            "chunk_index": 2,
+            "text": "Manejo de Objeciones Comunes de Prospectos\n\n\"¿Qué pasa si no estoy conforme con la terna presentada?\"\nRespuesta: Nexova ofrece una ronda adicional de búsqueda sin costo si\nninguno de los candidatos de la terna inicial es aceptable, siempre que el\ncliente haya dado feedback específico sobre por qué no encajaron."
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "22% me parece caro comparado con otras firmas.",
+            "chunk_index": 0,
+            "text": "Manejo de Objeciones Comunes de Prospectos\n\n\"22% me parece caro comparado con otras firmas.\"\nRespuesta sugerida: explicar que la tarifa incluye la garantía de reemplazo\nde 6 meses y el proceso de verificación de referencias, que reduce el riesgo\nde una mala contratación. No se debe ofrecer un descuento sobre el 22% sin\naprobación de Marcos Ibáñez."
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "text": "Manejo de Objeciones Comunes de Prospectos\n\n\"¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?\"\nRespuesta: el esquema de pago en tres momentos (30/30/40) es estándar y no\nes negociable para nuevos clientes. Solo clientes con más de 2 años de\nrelación comercial pueden solicitar un esquema alternativo, y debe\naprobarlo Finanzas."
+          },
+          {
+            "source_document": "service-lines",
+            "section": "Outsourcing de equipos de soporte al cliente",
+            "chunk_index": 1,
+            "text": "Líneas de Servicio\n\nNexova opera tres líneas de negocio:\n\n2. Outsourcing de equipos de soporte al cliente: Nexova contrata, entrena y\n   gestiona agentes de soporte que trabajan exclusivamente para el cliente,\n   bajo la marca del cliente. Incluye supervisión de calidad y reporting\n   mensual de SLAs. Tamaño mínimo de equipo contratable: 5 agentes.\n\nCada línea de servicio se contrata de forma independiente; un cliente puede\ncontratar una, dos o las tres."
+          },
+          {
+            "source_document": "pricing-model",
+            "section": "Headhunting ejecutivo",
+            "chunk_index": 0,
+            "text": "Modelo de Tarifas\n\nHeadhunting ejecutivo:\n- Tarifa estándar: 22% del salario anual bruto del cargo contratado.\n- Se factura en tres momentos: 30% al iniciar la búsqueda, 30% al presentar\n  la terna final, 40% al momento de la contratación.\n- Garantía de reemplazo gratuito si el candidato deja el cargo antes de 6\n  meses por causas atribuibles al proceso de selección."
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 5,
+      "node": "generate_answer",
+      "seconds": 8.43,
+      "produced": {
+        "answer": "Si la terna inicial no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a presentar opciones.\n\nFuente: objection-handling, sección ¿Qué pasa si no estoy conforme con la terna presentada?"
+      },
+      "error": null
+    },
+    {
+      "order": 6,
+      "node": "compose_answer",
+      "seconds": 0.003,
+      "produced": {
+        "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset\n\nSi la terna inicial no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a presentar opciones.\n\nFuente: objection-handling, sección ¿Qué pasa si no estoy conforme con la terna presentada?"
+      },
+      "error": null
+    }
+  ],
+  "status": "answered",
+  "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset\n\nSi la terna inicial no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a presentar opciones.\n\nFuente: objection-handling, sección ¿Qué pasa si no estoy conforme con la terna presentada?",
+  "error": null,
+  "settings": {
+    "min_score": 0.2,
+    "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
+    "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
+  },
+  "sources_used": [
+    "tickets",
+    "rag"
+  ]
+}
