@@ -1,0 +1,89 @@
+{
+  "case": "fallback-incidentes-caido",
+  "fingerprint": "f42c55b9ec7f68f9",
+  "run_id": "91df11ee6afb43b6a74a51a65530875c",
+  "started_at": "2026-12-04T19:56:22.052192+00:00",
+  "resumed_at": [],
+  "question": "¿En qué estado está el ticket NXV-000054?",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "seconds": 0.002,
+      "produced": {
+        "question": "¿En qué estado está el ticket NXV-000054?"
+      },
+      "error": null
+    },
+    {
+      "order": 2,
+      "node": "choose_sources",
+      "seconds": 0.003,
+      "produced": {
+        "sources": [
+          "tickets"
+        ],
+        "requests": {
+          "tickets": {
+            "ticket_ids": [
+              "NXV-000054"
+            ]
+          }
+        },
+        "reasons": [
+          "menciona el ticket NXV-000054"
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 3,
+      "node": "lookup_tickets",
+      "seconds": 0.116,
+      "produced": {
+        "tickets": {
+          "outcome": "unavailable",
+          "tickets": [],
+          "missing": [],
+          "total": 0
+        }
+      },
+      "error": null
+    },
+    {
+      "order": 4,
+      "node": "ticket_fallback",
+      "seconds": 0.002,
+      "produced": {
+        "tickets": {
+          "outcome": "unavailable",
+          "tickets": [],
+          "missing": [],
+          "total": 0,
+          "message": "No pude confirmar el estado de ese ticket ahora mismo. Inténtalo de nuevo en unos minutos."
+        }
+      },
+      "error": null
+    },
+    {
+      "order": 5,
+      "node": "compose_answer",
+      "seconds": 0.002,
+      "produced": {
+        "answer": "No pude confirmar el estado de ese ticket ahora mismo. Inténtalo de nuevo en unos minutos."
+      },
+      "error": null
+    }
+  ],
+  "status": "fallback",
+  "answer": "No pude confirmar el estado de ese ticket ahora mismo. Inténtalo de nuevo en unos minutos.",
+  "error": null,
+  "settings": {
+    "min_score": 0.2,
+    "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
+    "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
+  },
+  "sources_used": [
+    "tickets"
+  ]
+}
