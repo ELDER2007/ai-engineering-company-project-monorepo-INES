@@ -95,4 +95,4 @@ They use a scripted model, a temporary database and PDFs built by the test: no r
 - Readability formulas are English ones, need 100 words and need the nltk data; without it the ticket has the word count but no scores.
 - The number guard is strict: a figure written as a word in the document and as digits by the model is turned into an open question.
 - Only the first 60,000 characters are analysed; the overview says so when that happens.
-- The Docker image does not download the nltk data, and uploads inside a container are lost when it is recreated.
+- Uploads made inside a Docker container are lost when it is recreated (the image does include the nltk data).

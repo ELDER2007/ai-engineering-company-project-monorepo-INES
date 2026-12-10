@@ -60,6 +60,10 @@ Verification
   answers of the real model
 - With a real model (17 requests): requests 1 and 2 routed to the departments of
   the briefing, in EUR and USD, and request 3 discarded.
+- In Docker, the API and screens images built and run one by one: the three
+  sample PDFs uploaded from the browser, with the recorded answers. This showed
+  that the API image lacked the nltk data (no readability scores); the
+  Dockerfile now downloads it
 - On Supabase: the tables created with row level security (the public role sees
   no row) and the three tickets of the real-model run stored and read back
 
@@ -67,10 +71,9 @@ Known limits
 - A real model judged only the three sample PDFs: other documents are not
   verified. It still asks the client for preferences (modality, wished SLA)
   that the lead may end up deciding
-- Not tried in the Docker image
+- `docker compose up` itself was not run (it uses the real environment file)
 - The background task lives in the API process: a restart loses the analysis in
   progress, which then has to be retried
 - No OCR: a scanned PDF cannot be read
 - Readability formulas are English ones and need 100 words
-- The Docker image does not download the nltk data, and uploads inside a
-  container are lost when it is recreated
+- Uploads made inside a Docker container are lost when it is recreated

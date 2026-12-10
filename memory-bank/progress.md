@@ -17,6 +17,7 @@ Briefing: [`rfp-recepcion.md`](../rfp-recepcion.md). Documentación: [`data/pipe
 - [x] Supabase (2026-12-09): tablas `rfp_` creadas con RLS y los 3 tickets de la prueba real guardados y releídos.
 - [x] Revisado contra el enunciado completo; commit, push y Pull Request a `main` (con los PDF de ejemplo en `rfp-requests/`).
 - [x] Repaso contra todos los textos del enunciado (2026-12-10): lista en "Qué pedir a quién", coste con las tablas, instrucciones del PR y `pydantic` en las dependencias de desarrollo de la raíz.
+- [x] Prueba en Docker (2026-12-10): faltaban los datos de nltk en la imagen de la API; `services/Dockerfile` ya los descarga.
 - [ ] Revisión del tech lead y merge (no fusionar antes).
 
 ## Evaluación formal del modelo de ventas (2026-11-27, rama `feature/regression-model-eval`)

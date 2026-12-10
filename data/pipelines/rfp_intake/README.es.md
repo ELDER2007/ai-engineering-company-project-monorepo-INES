@@ -95,4 +95,4 @@ Usan un modelo guionizado, una base de datos temporal y PDF construidos por la p
 - Las fórmulas de legibilidad son de inglés, necesitan 100 palabras y los datos de nltk; sin ellos el ticket tiene el número de palabras pero no puntuaciones.
 - La protección de cifras es estricta: una cantidad escrita con letras en el documento y con dígitos por el modelo se convierte en pregunta abierta.
 - Solo se analizan los primeros 60.000 caracteres; la visión general lo avisa cuando ocurre.
-- La imagen Docker no descarga los datos de nltk, y las subidas dentro de un contenedor se pierden al recrearlo.
+- Las subidas hechas dentro de un contenedor Docker se pierden al recrearlo (la imagen sí incluye los datos de nltk).
