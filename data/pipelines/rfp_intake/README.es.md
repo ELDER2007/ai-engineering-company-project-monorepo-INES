@@ -55,6 +55,8 @@ Un ticket en `analisis_completo` guarda un `handoff` (columna de `rfp_tickets`, 
 
 ## Preguntas de diseño
 
+**¿Hay un filtro por complejidad?** No, solo "es o no es una RFP". El briefing pide aceptar y procesar un correo informal que solo necesita un departamento, así que una petición sencilla sigue el mismo grafo con un solo trabajador.
+
 **Una RFP pide un departamento que no está en el briefing.** El orquestador solo trabaja con los tres departamentos. Lo que el cliente pide fuera de ellos se copia literalmente en `not_covered` (también lo que el modelo asigne a un departamento inventado) y el ticket avisa a Ventas. Una frase que no está en el documento se descarta. Si nada encaja en ningún departamento, el análisis falla con ese motivo en vez de adivinar.
 
 **Qué necesita un trabajador, y una cifra que falta.** Los datos comunes (cliente, fecha límite, presupuesto) y los extractos de su departamento, no el documento entero; solo recibe el documento entero cuando no se pudo verificar ningún extracto. Una cifra que falta, o que no coincide con una cita literal, nunca se rellena: queda como pregunta abierta para el cliente.
@@ -81,6 +83,7 @@ npm run dev:backoffice                                                # desde la
 cd services/api && uv run pytest tests/test_rfp_intake_documents.py tests/test_rfp_intake_flow.py
 uv run pytest ../../tests/pipelines/test_rfp_intake_classifier.py ../../tests/pipelines/test_rfp_intake_worker.py   # clasificador y trabajador
 npm run test:backoffice                                               # desde la raíz
+uv run pytest tests/pipelines                                         # desde la raíz, incluye clasificador y trabajador
 ```
 
 Usan un modelo guionizado, una base de datos temporal y PDF construidos por la propia prueba: no se gasta ninguna petición. Comprueban el código que rodea al modelo, **no** la calidad de lo que responde un modelo real.

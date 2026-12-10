@@ -3,7 +3,7 @@
 They check what the code does around the model: what it is told, what is accepted as an answer and that a rejected
 document stops there. Whether a real model judges well is not something a unit test can show.
 
-Run them from services/api:    uv run pytest ../../tests/pipelines/test_rfp_intake_classifier.py
+Run them from the repository root:    uv run pytest tests/pipelines/test_rfp_intake_classifier.py
 """
 
 import pytest

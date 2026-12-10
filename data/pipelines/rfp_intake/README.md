@@ -55,6 +55,8 @@ A ticket in `analisis_completo` keeps a `handoff` (column of `rfp_tickets`, cont
 
 ## Design questions
 
+**Is there a filter by complexity?** No, only "is it an RFP". The briefing asks to accept and process an informal email that needs a single department, so a simple request follows the same graph with one worker.
+
 **An RFP asks for a department that is not in the briefing.** The orchestrator only works with the three departments. What the client asks for beyond them is copied word for word into `not_covered` (also what the model hands to a department it made up), and the ticket warns Sales. A sentence that is not in the document is dropped. If nothing at all fits a department, the analysis fails with that reason instead of guessing.
 
 **What a worker needs, and a missing figure.** The shared facts (client, deadline, budget) and the extracts of its department, not the whole document; it gets the whole document only when no extract could be verified. A figure that is missing, or that cannot be matched to a literal quote, is never filled in: it becomes an open question for the client.
@@ -81,6 +83,7 @@ npm run dev:backoffice                                                # from the
 cd services/api && uv run pytest tests/test_rfp_intake_documents.py tests/test_rfp_intake_flow.py
 uv run pytest ../../tests/pipelines/test_rfp_intake_classifier.py ../../tests/pipelines/test_rfp_intake_worker.py   # classifier and worker
 npm run test:backoffice                                               # from the root
+uv run pytest tests/pipelines                                         # from the root, classifier and worker included
 ```
 
 They use a scripted model, a temporary database and PDFs built by the test: no request is spent. They check the code around the model, **not** the quality of what a real model answers.

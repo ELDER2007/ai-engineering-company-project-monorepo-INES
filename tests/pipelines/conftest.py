@@ -24,17 +24,9 @@ import pytest  # noqa: E402
 WEEKLY_PIPELINE_TESTS = ["test_cli.py", "test_operations.py", "test_pipeline.py", "test_subflows.py", "test_verify_roles.py"]
 MISSING_FOR_THE_WEEKLY_PIPELINE = [name for name in ("prefect", "sqlalchemy") if importlib.util.find_spec(name) is None]
 collect_ignore = WEEKLY_PIPELINE_TESTS if MISSING_FOR_THE_WEEKLY_PIPELINE else []
-# The RFP intake tests need pydantic, which the root environment (sales forecast) does not have either: same treatment.
-RFP_INTAKE_TESTS = ["test_rfp_intake_classifier.py", "test_rfp_intake_worker.py"]
-PYDANTIC_IS_MISSING = importlib.util.find_spec("pydantic") is None
-if PYDANTIC_IS_MISSING:
-    collect_ignore = [*collect_ignore, *RFP_INTAKE_TESTS]
 
 
 def pytest_terminal_summary(terminalreporter):
-    if PYDANTIC_IS_MISSING:
-        terminalreporter.write_line(
-            f"NOT RUN here (pydantic not installed): the RFP intake tests ({', '.join(RFP_INTAKE_TESTS)}). Run them with the environment of services/api.", yellow=True)
     if MISSING_FOR_THE_WEEKLY_PIPELINE:
         terminalreporter.write_line(
             f"NOT RUN here ({', '.join(MISSING_FOR_THE_WEEKLY_PIPELINE)} not installed): the {len(WEEKLY_PIPELINE_TESTS)} test files of the weekly performance "

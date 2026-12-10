@@ -2,7 +2,7 @@
 
 The worker of `soporte` stands for the three: they share the code, and only the department changes.
 
-Run them from services/api:    uv run pytest ../../tests/pipelines/test_rfp_intake_worker.py
+Run them from the repository root:    uv run pytest tests/pipelines/test_rfp_intake_worker.py
 """
 
 import json

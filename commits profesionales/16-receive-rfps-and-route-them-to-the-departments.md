@@ -41,6 +41,8 @@ Why it is built this way
 Dependencies
 - langgraph, markitdown[pdf] and py-readability-metrics, added with uv and
   mirrored in services/api/requirements.txt
+- pydantic in the development group of the root project, so that
+  `uv run pytest tests/pipelines` runs the RFP tests too
 
 Verification
 - New tests: 58 in the API, 14 in tests/pipelines for the classifier and a
@@ -48,15 +50,16 @@ Verification
 - All 47 API test files with the new dependencies: 1563 passed, 7 expected
   failures (Python 3.14; test_reporting.py run on its own, it errors when run
   alongside other Prefect files)
-- tests/pipelines with the root environment: 255 passed (the RFP files are
-  not collected there)
+- tests/pipelines with the root environment: 269 passed, the 14 RFP tests
+  included
 - Backoffice: all Jest tests, type check and production build pass
 - The flow tests also pass on a local PostgreSQL 16, and the three sample PDFs
   uploaded through the API left the expected rows there
-- The three sample PDFs uploaded in a real browser, against a fake model
+- The three sample PDFs uploaded in a real browser, against a fake model, and
+  again from a clean clone following the written steps, with the recorded
+  answers of the real model
 - With a real model (17 requests): requests 1 and 2 routed to the departments of
-  the briefing, in EUR and USD, and request 3 discarded. These runs did not go
-  through the screen
+  the briefing, in EUR and USD, and request 3 discarded.
 - On Supabase: the tables created with row level security (the public role sees
   no row) and the three tickets of the real-model run stored and read back
 

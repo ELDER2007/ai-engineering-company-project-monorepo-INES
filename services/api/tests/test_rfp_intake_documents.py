@@ -68,10 +68,12 @@ def test_a_short_document_has_its_size_but_no_scores(monkeypatch):
     assert "100 palabras" in result["note"]
 
 
-def test_the_appended_tables_are_not_counted_twice():
+def test_the_appended_tables_count_for_the_cost_but_not_for_the_size_or_the_scores():
     body = "Price is twenty five percent"
     with_tables = f"{body}\n\n{TABLES_HEADING}\n\n| Price | 25% |"
-    assert metrics.readability_metrics(with_tables) == metrics.readability_metrics(body)
+    plain, extended = metrics.readability_metrics(body), metrics.readability_metrics(with_tables)
+    assert extended["estimated_tokens"] > plain["estimated_tokens"]  # the agents read the tables too
+    assert {**extended, "estimated_tokens": 0} == {**plain, "estimated_tokens": 0}
 
 
 def test_missing_nltk_data_does_not_stop_the_intake(monkeypatch):

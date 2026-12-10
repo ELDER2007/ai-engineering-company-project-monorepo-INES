@@ -21,13 +21,15 @@ LANGUAGE_NOTE = "Fórmulas pensadas para inglés: orientativas en documentos en 
 
 def readability_metrics(text: str) -> dict:
     """Return word_count, estimated_tokens, the three scores (or None) and a note saying how to read them."""
-    # The appended tables repeat words already in the body: counting them again would inflate every figure.
-    text = text.split(TABLES_HEADING)[0].strip()
+    # The agents read the whole Markdown, so the cost estimate counts it all. The appended tables repeat words of the body,
+    # so for the size and the scores of the document they are left out.
+    sent = text.strip()
+    text = sent.split(TABLES_HEADING)[0].strip()
     words = len(re.findall(r"\w+", text))
     result = {
         "word_count": words,
         # Rule of thumb of about four characters per token: an estimate, not the count of any particular model.
-        "estimated_tokens": (len(text) + 3) // 4,
+        "estimated_tokens": (len(sent) + 3) // 4,
         **{name: None for name in SCORES},
         "note": LANGUAGE_NOTE,
     }

@@ -147,10 +147,12 @@ function SalesSummary({ requests }: { requests: SalesRequest[] }) {
               <span className="text-slate-400">Pídele: </span>
               {request.ask_for.join("; ")}
             </span>
-            <span className="block">
-              <span className="text-slate-400">Para esta RFP: </span>
-              {request.tasks.join("; ")}
-            </span>
+            <span className="block text-slate-400">Para esta RFP: </span>
+            <ul className="list-disc pl-5">
+              {request.tasks.map((task) => (
+                <li key={task}>{task}</li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>

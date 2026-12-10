@@ -5,6 +5,7 @@
 ## Añadido el 2026-12-09: recepción de RFPs
 
 - Dependencias nuevas en `services/api`: `langgraph`, `markitdown[pdf]`, `py-readability-metrics` (necesita los datos `punkt_tab` de nltk).
+- El proyecto `uv` de la raíz tiene `pydantic` en su grupo de desarrollo para ejecutar las pruebas de RFP de `tests/pipelines/`.
 - El grafo y las tablas viven en `data/pipelines/rfp_intake/`; `services/api/rfp/` solo es HTTP. Las tablas usan la base del inventario (`DATABASE_URL`) con metadatos propios.
 - El análisis corre como tarea en segundo plano del proceso de la API (sin Celery ni Redis).
 - Modelo: `LLM_BASE_URL`, `LLM_API_KEY`, `GENERATION_MODEL_ID`.
