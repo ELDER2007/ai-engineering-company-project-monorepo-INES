@@ -19,3 +19,7 @@ python data/pipelines/pipeline.py --week-start 2026-10-26 --refresh
 ```
 
 Lee `telemetry_events` (solo lectura) y escribe `reporting.weekly_office_program_performance`; los archivos intermedios van a `data/raw/` y el informe de validación de cada corrida a `data/eval/`.
+
+## `rfp_intake` (recepción y enrutamiento de RFPs)
+
+Pipeline LangGraph que recibe una RFP en PDF, decide si lo es y la reparte entre los departamentos que necesita. Detalles en [`rfp_intake/README.es.md`](./rfp_intake/README.es.md).

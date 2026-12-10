@@ -15,4 +15,7 @@ pandas>=2.2
 prefect>=3.9.2  # 3.9.2 declares fastapi<0.151; an older Prefect breaks with the newest FastAPI (Body(min_items=...)) when it starts its server
 celery[redis]>=5.5
 flower>=2.0
+langgraph>=1.2.25  # the graph of the RFP intake flow (data/pipelines/rfp_intake)
+markitdown[pdf]>=0.1.10  # RFP PDF to Markdown, before any agent reads the document
+py-readability-metrics>=1.4.5  # readability metrics of each RFP
 -e ../../packages/shared/incidents_analyzer
