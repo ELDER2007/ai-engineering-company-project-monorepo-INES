@@ -79,6 +79,16 @@ Every night: exports the telemetry of the previous UTC day to a CSV, launches th
 - **Exit code**: `0` done or skipped (already done / another run is going), `1` it failed, `2` bad usage, `130` interrupted.
 - **Privacy**: the CSV is telemetry; `data/raw/telemetry_*.csv` is git-ignored. Credentials in an error never reach the table or the log.
 
+### `rfp_intake.py` — RFP intake helpers
+
+Command line helpers of [`data/pipelines/rfp_intake`](../data/pipelines/rfp_intake/README.md); they are not an API. From the root of the repository:
+
+```bash
+uv run --project services/api python scripts/rfp_intake.py setup                  # once: nltk data of the readability scores
+uv run --project services/api --env-file services/api/.env python scripts/rfp_intake.py smoke rfp.pdf   # analyse one PDF, no database; spends model requests
+uv run --project services/api python scripts/rfp_intake.py reprocess <ticket_id>  # analyse a stored ticket again
+```
+
 ## Exit codes
 
 `0` = it worked. `1` = it failed (missing or unreadable input, damaged data); `2` = wrong command-line usage (`analyze.py`). The message goes to stderr. A script never ends with `0` after failing.

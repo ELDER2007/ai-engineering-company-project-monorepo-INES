@@ -142,6 +142,10 @@ The calls to `/inventory/*` are all in `src/lib/inventory.ts` (no component call
 All of them are behind the login guard. The office of an order is always the asset's own office (the API rejects any
 other), so the forms show it instead of asking for it.
 
+### RFPs (`/rfp`, admins and managers)
+
+Upload an RFP in PDF and follow its ticket; the list and the ticket page ask again every 3 s while an analysis runs. `/rfp/[ticketId]` shows first what to ask each lead and then, per department, what to do, whom to ask, the figures found (with their quote) and the open questions. It warns of anything no department covers, and a failed or discarded ticket has a button to analyse it again. The calls go through `/api/rfp/*`, forwarded to `/rfp/*` on the API. See [`data/pipelines/rfp_intake`](../../data/pipelines/rfp_intake/README.md).
+
 ## API calls in development
 
 The app calls the API on its own origin, and `next.config.mjs` rewrites those calls to the API

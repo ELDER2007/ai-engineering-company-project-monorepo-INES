@@ -2,6 +2,24 @@
 
 # Progress — Nexova
 
+## Recepción y enrutamiento de RFPs, parte 1 de 3 (2026-12-09, rama `feature/rfp-intake`)
+
+Briefing: [`rfp-recepcion.md`](../rfp-recepcion.md). Documentación: [`data/pipelines/rfp_intake/README.es.md`](../data/pipelines/rfp_intake/README.es.md).
+
+- [x] PDF a Markdown, legibilidad y grafo `rfp_intake` (clasificador, extractor, orquestador, trabajadores en paralelo, sintetizador).
+- [x] Tickets, metadatos y secciones por departamento con SQLModel; rutas `/rfp` en la API existente; análisis en segundo plano.
+- [x] Traspaso a la parte 2 (`handoff` en el ticket) y pruebas del clasificador y de un trabajador en `tests/pipelines/`.
+- [x] Pantallas `/rfp` en el backoffice con estado en tiempo real; script `scripts/rfp_intake.py`.
+- [x] Preguntas de diseño: aviso de lo que ningún departamento cubre y de cifras contradictorias, botón para volver a analizar (fallo o falso negativo) y marca de los análisis cortados por un reinicio.
+- [x] Pruebas con modelo guionizado y comprobación en navegador con un modelo falso.
+- [x] Prueba con el modelo real (2026-12-09, 12 peticiones): los 3 PDF de muestra salen como pide el briefing.
+- [x] Ajuste posterior (lo que aporta cada responsable) comprobado con el modelo real (5 peticiones).
+- [x] Supabase (2026-12-09): tablas `rfp_` creadas con RLS y los 3 tickets de la prueba real guardados y releídos.
+- [x] Revisado contra el enunciado completo; commit, push y Pull Request a `main` (con los PDF de ejemplo en `rfp-requests/`).
+- [x] Repaso contra todos los textos del enunciado (2026-12-10): lista en "Qué pedir a quién", coste con las tablas, instrucciones del PR y `pydantic` en las dependencias de desarrollo de la raíz.
+- [x] Prueba en Docker (2026-12-10): faltaban los datos de nltk en la imagen de la API; `services/Dockerfile` ya los descarga.
+- [ ] Revisión del tech lead y merge (no fusionar antes).
+
 ## Evaluación formal del modelo de ventas (2026-11-27, rama `feature/regression-model-eval`)
 
 Reporte: [`data/eval/evaluation_report.es.md`](../data/eval/evaluation_report.es.md). La rama parte de `feature/sales-forecast-model`: fusionar primero ese PR.

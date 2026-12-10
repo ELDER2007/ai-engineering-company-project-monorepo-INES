@@ -238,6 +238,17 @@ The business side of the telemetry: [`data/pipelines/pipeline.py`](../../data/pi
 - **No pipeline logic here.** The three routes call `get_latest_run`, `run_weekly_office_performance` and `get_weekly_performance` of the pipeline's `interface.py`. A test fails if this package imports SQL or ETL code.
 - **Money** is in the office's currency (`EUR` valencia, `USD` miami) and is never summed across currencies.
 
+## RFP intake (`rfp/`)
+
+HTTP only; the graph and the tables live in [`data/pipelines/rfp_intake`](../../data/pipelines/rfp_intake/README.md). Only `admin` and `manager`.
+
+| Route | What it does |
+| --- | --- |
+| `POST /rfp/tickets` | Multipart `file` (PDF, up to 10 MB). Opens a ticket in `analizando`, answers `202` and analyses in the background. `413` too big, `422` not a PDF |
+| `GET /rfp/tickets` | The newest 50 tickets |
+| `GET /rfp/tickets/{ticket_id}` | One ticket with its metadata and the key aspects per department |
+| `POST /rfp/tickets/{ticket_id}/retry` | Analyses again a failed ticket, or a discarded one a person says is an RFP. `202`; `409` if it is running or finished |
+
 ## Endpoints
 
 Routes are served under one prefix per domain: `/auth`, `/users`, `/profiles`, `/suppliers`, `/inventory`, `/telemetry`, `/reporting`. Supplier routes are also mounted at `/api/suppliers` (hidden from `/docs`): that is the path the backoffice uses through the Vite proxy, which only forwards `/api`. Incident routes live at `/api/incidents`, fixed by the project brief.
