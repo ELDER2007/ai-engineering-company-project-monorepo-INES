@@ -541,5 +541,5 @@ def test_processing_a_ticket_that_does_not_exist_does_nothing(engine, model):
 
 
 def test_the_rfp_tables_stay_out_of_the_inventory_metadata():
-    assert set(store.RFPBase.metadata.tables) == {"rfp_tickets", "rfp_metadata", "rfp_department_sections"}
+    assert set(store.RFPBase.metadata.tables) == {"rfp_tickets", "rfp_metadata", "rfp_department_sections", "rfp_draft_results"}
     assert not set(store.RFPBase.metadata.tables) & set(SQLModel.metadata.tables)

@@ -1,4 +1,4 @@
-"""RFP tickets: upload (answers at once, the analysis runs in the background) and status.
+"""RFP tickets: upload (answers at once, the analysis runs in the background), status, and the drafting of the proposal sections.
 
 Only staff (``admin`` or ``manager``): an RFP holds data of a client, and anybody can sign up as ``user``.
 """
@@ -9,7 +9,8 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFi
 from fastapi.concurrency import run_in_threadpool
 
 from auth.dependencies import CurrentUser, get_current_user
-from data.pipelines.rfp_intake import interface
+from data.pipelines.rfp_intake import interface, response_interface
+from data.pipelines.rfp_intake.draft_handoff import DraftHandoff
 from data.pipelines.rfp_intake.interface import init_tables, mark_interrupted
 from inventory.database import get_engine
 from users.schemas import Role
@@ -68,6 +69,29 @@ def retry_rfp(ticket_id: str, background: BackgroundTasks, engine=Depends(get_rf
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Ticket not found")
     background.add_task(interface.process_ticket, engine, ticket_id, model)
     return TicketAccepted(**ticket)
+
+
+@router.post("/tickets/{ticket_id}/draft", response_model=TicketAccepted, status_code=status.HTTP_202_ACCEPTED)
+def draft_rfp(ticket_id: str, background: BackgroundTasks, engine=Depends(get_rfp_engine), model=Depends(get_model)) -> TicketAccepted:
+    """Part 2: write and evaluate the proposal section of every department of a ticket whose analysis is complete (or whose
+    drafting failed, or ended needing a person). The drafting runs in the background; the ticket shows its progress."""
+    try:
+        ticket = response_interface.claim_for_drafting(engine, ticket_id)
+    except response_interface.NotDraftable as problem:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=str(problem)) from problem
+    if ticket is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Ticket not found")
+    background.add_task(response_interface.process_drafting, engine, ticket_id, model)
+    return TicketAccepted(**ticket)
+
+
+@router.get("/tickets/{ticket_id}/draft-handoff", response_model=DraftHandoff)
+def get_draft_handoff(ticket_id: str, engine=Depends(get_rfp_engine)) -> DraftHandoff:
+    """What part 3 reads: per department, the draft and its structured evaluation."""
+    found = response_interface.get_draft_handoff(engine, ticket_id)
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="The ticket has no finished draft")
+    return found
 
 
 @router.get("/tickets", response_model=list[TicketSummary])

@@ -15,6 +15,7 @@ const mockList = jest.fn();
 const mockGet = jest.fn();
 const mockUpload = jest.fn();
 const mockRetry = jest.fn();
+const mockDraft = jest.fn();
 jest.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: mockUser() }) }));
 jest.mock("next/navigation", () => ({ useParams: () => ({ ticketId: "t-1" }) }));
 jest.mock("@/lib/rfp", () => ({
@@ -23,6 +24,7 @@ jest.mock("@/lib/rfp", () => ({
   getTicket: (id: string) => mockGet(id),
   uploadRfp: (file: File) => mockUpload(file),
   retryTicket: (id: string) => mockRetry(id),
+  draftTicket: (id: string) => mockDraft(id),
 }));
 
 const SUMMARY: TicketSummary = {
@@ -34,6 +36,7 @@ const SUMMARY: TicketSummary = {
   updated_at: "2026-12-09T10:00:00Z",
   discard_reason: null,
   error: null,
+  drafted: false,
   client_name: null,
   departments_needed: [],
 };
@@ -67,8 +70,11 @@ const DONE: TicketDetail = {
         figures: [{ what: "Posiciones", value: "5", quote: "5 posiciones de mandos medios" }],
         open_questions: ["¿Plazo de cierre?"],
       },
+      draft_content: null,
+      evaluation: null,
     },
   ],
+  draft_handoff: null,
   handoff: {
     not_covered: [],
     sales_requests: [
@@ -84,6 +90,40 @@ const DONE: TicketDetail = {
   },
 };
 
+const DRAFT = "## Búsqueda ejecutiva\nBuscaremos 5 mandos medios con garantía de satisfacción de 90 días.";
+const EVALUATION = (passes: boolean) => ({
+  department_id: "seleccion",
+  iteration: passes ? 1 : 3,
+  readability: {
+    passed: passes,
+    score: null,
+    details: {},
+    issues: passes ? [] : [{ rule: "legibilidad-frases", problem: "Las frases son largas.", fix: "Divide las frases largas.", fixable: true }],
+  },
+  relevance: { passed: true, missing_aspects: [], details: {}, issues: [] },
+  compliance: { passed: true, rule_ids: ["garantia-90-dias"], violations: [], details: {} },
+  overall_pass: passes,
+  feedback_for_generator: passes ? "" : "[legibilidad-frases] Las frases son largas. Divide las frases largas.",
+});
+const DRAFTED = (status: "passed" | "needs_human_review"): TicketDetail => ({
+  ...DONE,
+  status: status === "passed" ? "en_evaluación" : "needs_human_review",
+  drafted: true,
+  sections: [
+    {
+      ...DONE.sections[0],
+      draft_content: DRAFT,
+      evaluation: {
+        status,
+        ...EVALUATION(status === "passed"),
+        iterations: status === "passed" ? 1 : 3,
+        stopped_early: false,
+      },
+    },
+  ],
+  draft_handoff: { needs_human_review: status === "passed" ? [] : ["seleccion"], max_iterations: 3 },
+});
+
 const pdf = (name = "rfp.pdf") => new File(["%PDF-1.4"], name, { type: "application/pdf" });
 const choose = (file: File) => fireEvent.change(screen.getByLabelText(/PDF de la RFP/), { target: { files: [file] } });
 const tick = () => act(async () => void (await jest.advanceTimersByTimeAsync(POLL_MS)));
@@ -93,6 +133,7 @@ beforeEach(() => {
   mockList.mockReset().mockResolvedValue([]);
   mockGet.mockReset().mockResolvedValue(DONE);
   mockUpload.mockReset().mockResolvedValue({ ticket_id: "t-1", rfp_id: "RFP-1234ABCD", status: "analizando" });
+  mockDraft.mockReset().mockResolvedValue({ ticket_id: "t-1", rfp_id: "RFP-1234ABCD", status: "generando_borrador" });
   mockRetry.mockReset().mockResolvedValue({ ticket_id: "t-1", rfp_id: "RFP-1234ABCD", status: "analizando" });
 });
 
@@ -136,7 +177,7 @@ describe("RfpTicketsPage", () => {
 
       await tick();
 
-      expect(screen.getByText("Análisis interrumpido")).toBeInTheDocument();
+      expect(screen.getByText("Proceso interrumpido")).toBeInTheDocument();
       expect(mockList).toHaveBeenCalledTimes(1);
     });
 
@@ -235,6 +276,97 @@ describe("RfpTicketDetailPage", () => {
     });
   });
 
+  describe("part 2: the draft of the proposal", () => {
+    it("offers to draft a ticket whose analysis is complete and follows it", async () => {
+      jest.useFakeTimers();
+      mockGet
+        .mockResolvedValueOnce(DONE)
+        .mockResolvedValueOnce({ ...DONE, status: "generando_borrador" })
+        .mockResolvedValue(DRAFTED("passed"));
+      render(<RfpTicketDetailPage />);
+      await act(async () => {});
+
+      fireEvent.click(screen.getByRole("button", { name: "Generar el borrador de la propuesta" }));
+      await act(async () => {});
+      expect(mockDraft).toHaveBeenCalledWith("t-1");
+      expect(screen.getByText(/Redactando y evaluando el borrador/)).toBeInTheDocument();
+
+      await tick();
+      const draft = screen.getByRole("region", { name: "Borrador de Talent Selection Operations" });
+      expect(draft).toHaveTextContent("Buscaremos 5 mandos medios");
+      expect(draft).toHaveTextContent("Pasó la evaluación en 1 intento(s)");
+      expect(screen.getByText("Borrador evaluado")).toBeInTheDocument();
+    });
+
+    it("shows the draft without the Markdown marks", async () => {
+      mockGet.mockResolvedValue({ ...DRAFTED("passed"), sections: [{ ...DRAFTED("passed").sections[0], draft_content: "## Título\n\n- **Roles**: 5 <b>mandos</b>" }] });
+      render(<RfpTicketDetailPage />);
+
+      const draft = await screen.findByRole("region", { name: "Borrador de Talent Selection Operations" });
+      expect(within(draft).getByText("Título")).toBeInTheDocument();
+      expect(within(draft).getByText("- Roles: 5 <b>mandos</b>")).toBeInTheDocument(); // text, never HTML
+      expect(draft).not.toHaveTextContent("##");
+    });
+
+    it("shows how each evaluator judged the section", async () => {
+      mockGet.mockResolvedValue(DRAFTED("passed"));
+      render(<RfpTicketDetailPage />);
+
+      const results = within(await screen.findByRole("region", { name: "Borrador de Talent Selection Operations" })).getByRole("list", {
+        name: "Resultado de la evaluación",
+      });
+      expect(results).toHaveTextContent("Pasa · Legibilidad");
+      expect(results).toHaveTextContent("Pasa · Pertinencia con lo que pide la RFP");
+      expect(results).toHaveTextContent("Pasa · Cumplimiento de los lineamientos");
+    });
+
+    it("marks a section that used all its tries, keeps its draft and says what was wrong", async () => {
+      mockGet.mockResolvedValue(DRAFTED("needs_human_review"));
+      render(<RfpTicketDetailPage />);
+
+      const draft = await screen.findByRole("region", { name: "Borrador de Talent Selection Operations" });
+      expect(draft).toHaveTextContent("Borrador provisional, necesita revisión humana: no pasó la evaluación en 3 intento(s)");
+      expect(draft).toHaveTextContent("Buscaremos 5 mandos medios");
+      expect(draft).toHaveTextContent("No pasa · Legibilidad");
+      expect(draft).toHaveTextContent("Las frases son largas.");
+      expect(screen.getByText("Necesita revisión humana")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Volver a generar el borrador" })).toBeInTheDocument();
+    });
+
+    it("shows each draft while the evaluators are still working on it", async () => {
+      const working: TicketDetail = {
+        ...DONE,
+        status: "en_evaluación",
+        sections: [{ ...DONE.sections[0], draft_content: DRAFT, evaluation: { in_progress: true, iteration: 2 } }],
+      };
+      mockGet.mockResolvedValue(working);
+      render(<RfpTicketDetailPage />);
+
+      const draft = await screen.findByRole("region", { name: "Borrador de Talent Selection Operations" });
+      expect(draft).toHaveTextContent("Intento 2: evaluando…");
+      expect(screen.getByText("Evaluando borrador")).toBeInTheDocument();
+    });
+
+    it("offers to draft again a drafting that failed and says why", async () => {
+      mockGet.mockResolvedValue({ ...DONE, status: "generando_borrador", error: "falló el modelo de IA" });
+      render(<RfpTicketDetailPage />);
+
+      expect(await screen.findByText(/El borrador no pudo terminar \(falló el modelo de IA\)/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Volver a generar el borrador" }));
+      await act(async () => {});
+      expect(mockDraft).toHaveBeenCalledWith("t-1");
+    });
+
+    it("says why a draft could not be started", async () => {
+      mockDraft.mockRejectedValue(new ApiError("Only a ticket with a complete analysis", 409));
+      render(<RfpTicketDetailPage />);
+
+      fireEvent.click(await screen.findByRole("button", { name: "Generar el borrador de la propuesta" }));
+
+      expect(await screen.findByText(/ya se está procesando o ya terminó/)).toBeInTheDocument();
+    });
+  });
+
   describe("failure modes", () => {
     it("offers to analyse a failed ticket again and says why it could not", async () => {
       mockGet.mockResolvedValue({ ...SUMMARY, error: "falló el modelo de IA", metadata: null, sections: [], handoff: null });
@@ -243,7 +375,7 @@ describe("RfpTicketDetailPage", () => {
 
       fireEvent.click(await screen.findByRole("button", { name: "Volver a analizar" }));
 
-      expect(await screen.findByText(/ya se está analizando o ya terminó/)).toBeInTheDocument();
+      expect(await screen.findByText(/ya se está procesando o ya terminó/)).toBeInTheDocument();
     });
 
     it("says that the ticket does not exist", async () => {

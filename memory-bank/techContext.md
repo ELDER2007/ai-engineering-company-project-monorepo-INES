@@ -10,6 +10,14 @@
 - El análisis corre como tarea en segundo plano del proceso de la API (sin Celery ni Redis).
 - Modelo: `LLM_BASE_URL`, `LLM_API_KEY`, `GENERATION_MODEL_ID`.
 
+## Añadido el 2026-12-14: redacción y evaluación de RFPs (parte 2)
+
+- Sin dependencias nuevas. Grafo propio `rfp_response` (LangGraph) en `data/pipelines/rfp_intake/response_graph.py`, separado de `rfp_intake`: una rama por departamento con el ciclo redactor, tres evaluadores en paralelo (legibilidad, pertinencia, cumplimiento) y decisión, con límite de 3 intentos.
+- Los lineamientos de la sección 5 del briefing son reglas en código (`guidelines.py`); el modelo solo juzga la pertinencia y busca nombres de clientes usados como referencia.
+- Tabla nueva `rfp_draft_results` (traspaso a la parte 3); las tablas de la parte 1 no cambian, así que no hace falta migrar la base de Supabase. Los borradores van en `rfp_department_sections.draft_content` / `evaluation_results`.
+- Estados del briefing: `generando_borrador`, `en_evaluación`, `needs_human_review`. Un ticket con todo aprobado se queda en `en_evaluación` con fila en `rfp_draft_results`. No se usan estados de la parte 3.
+- La base de conocimiento (RAG, PR #43) no se usa: está en otra rama sin fusionar.
+
 ## Añadido el 2026-11-27: primera comprobación en CI (GitHub Actions)
 
 `.github/workflows/sales-cv-chronological-order.yml` (añadido con autorización explícita del desarrollador): en cada Pull Request hacia `main` instala las versiones de `uv.lock` y ejecuta `tests/pipelines/test_sales_cv_chronological_order.py`. Solo tiene permiso de lectura del código; no usa secretos ni despliega. No ejecuta el resto de las pruebas.

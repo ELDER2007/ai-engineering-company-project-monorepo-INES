@@ -248,6 +248,8 @@ HTTP only; the graph and the tables live in [`data/pipelines/rfp_intake`](../../
 | `GET /rfp/tickets` | The newest 50 tickets |
 | `GET /rfp/tickets/{ticket_id}` | One ticket with its metadata and the key aspects per department |
 | `POST /rfp/tickets/{ticket_id}/retry` | Analyses again a failed ticket, or a discarded one a person says is an RFP. `202`; `409` if it is running or finished |
+| `POST /rfp/tickets/{ticket_id}/draft` | Part 2: writes and evaluates the proposal section of every department of a ticket whose analysis is complete (or whose drafting failed or ended in `needs_human_review`). `202`; `409` if it is being drafted, still being analysed or waiting for part 3; `404` |
+| `GET /rfp/tickets/{ticket_id}/draft-handoff` | What part 3 reads: per department the draft and its structured evaluation. `404` until the drafting has finished |
 
 ## Endpoints
 

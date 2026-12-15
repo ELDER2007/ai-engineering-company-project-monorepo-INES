@@ -1,4 +1,4 @@
-# `rfp_intake`: reception and routing of RFPs (part 1 of 3)
+# `rfp_intake`: reception, routing and drafting of RFPs (parts 1 and 2 of 3)
 
 Sales receives requests for proposal (RFPs) as PDF. This pipeline says whether a document really is one and, if so, what each department has to do and whom to ask. Business rules: [`rfp-recepcion.md`](../../../rfp-recepcion.md).
 
@@ -96,3 +96,99 @@ They use a scripted model, a temporary database and PDFs built by the test: no r
 - The number guard is strict: a figure written as a word in the document and as digits by the model is turned into an open question.
 - Only the first 60,000 characters are analysed; the overview says so when that happens.
 - Uploads made inside a Docker container are lost when it is recreated (the image does include the nltk data).
+
+## Part 2: drafting and evaluating the sections
+
+Part 2 starts from the handoff above (never from the PDF) and writes, for every active department, its section of the economic proposal. Each section is checked by three evaluators and goes back to its writer with concrete feedback until it passes or the limit of iterations is used up.
+
+```
+POST /rfp/tickets/{id}/draft -> ticket `generando_borrador`, answer 202
+  background, in a graph of its own (`rfp_response`, in `response_graph.py`), one branch per department in parallel:
+    generate -> readability | relevance | compliance (the three in parallel) -> decide
+                  ^                                                              |
+                  +---- failed and tries left: feedback to the same writer ------+
+    decide: passed -> section `passed`
+            failed with no tries left (3), or nothing a rewrite can fix -> section `needs_human_review`, last draft kept
+  -> ticket `needs_human_review` if any section ended so, else `en_evaluación`; the handoff to part 3 is stored
+```
+
+| File | What it holds |
+| --- | --- |
+| `response_interface.py` | What the API and the scripts call: `claim_for_drafting`, `process_drafting`, `get_draft_handoff`, `ready_for_approval` |
+| `response_graph.py` | The graph: a loop per department, the three evaluators in parallel, the limit |
+| `drafting.py` | The writer of a department (instructions, input from the part 1 handoff, revision with feedback) |
+| `evaluation.py` | The three evaluators and the structured `EvaluationResult` (`compliance.rule_ids` are the rules checked; each violation carries the id of the rule it breaks) |
+| `guidelines.py` | Section 5 of the briefing as rules a program checks (`rules_for` gives the same rules to the writer) |
+| `draft_handoff.py` | The contract with part 3 |
+
+**The evaluators.** They run in parallel over the same draft.
+
+- *Readability* (program): `score` is the Gunning Fog of the library (empty under 100 words); sentence length (average 25 words at most, none over 45), length of the section, and the scores of py-readability-metrics when the section has 100 words (Gunning Fog as a backstop: the formulas are English ones, so the sentence lengths decide).
+- *Relevance* (program + model): every figure of the draft has to be in the analysis of the RFP (or be one of the company rules: 90, 24, 15) and every figure the client gave has to appear; the model judges whether the section answers what the RFP asks of the department. It is told that the company rules are mandatory and that leaving something pending is correct, so it does not ask for prices the RFP never gave.
+- *Compliance* (program, plus the model only to find names): the rules of section 5. Guarantee of 90 days, price in the currency of the headquarters (EUR for España, USD for Miami, and no other), no closing time under 15 business days in a search, the 24-hour response SLA in support. The model is asked, only when the text talks about references or past work, to list the clients named as a reference; the prospect itself does not count.
+
+**Iterations.** At most 3 writings per section (`MAX_ITERATIONS`). A failure that a rewrite cannot fix (the RFP does not say where the client is based, so the currency cannot be known) sends the section to a person at once (`stopped_early`). A section that uses up its tries keeps its last draft and its last evaluation, is marked `needs_human_review` and is in the handoff all the same. The ticket is never discarded, and one section does not drag the others.
+
+**Statuses** (briefing, section 2.3): `generando_borrador` while writing, `en_evaluación` while evaluating, `needs_human_review` when a section used its tries. The briefing has no status for a ticket whose sections all passed, so it stays in `en_evaluación` and the row of `rfp_draft_results` tells that the drafting finished (`drafted` in the ticket). Part 3 states are not used here.
+
+**Where it is stored.** Each section keeps its draft in `rfp_department_sections.draft_content` and its evaluation in `evaluation_results` (updated after every draft and every evaluation, so the screen follows the work). When all the sections are done, the handoff is written in the new table `rfp_draft_results` (a new table, so the tables part 1 already created in a database stay as they are).
+
+### Handoff to part 3
+
+`GET /rfp/tickets/{id}/draft-handoff` or `response_interface.get_draft_handoff(engine, ticket_id)` (contract in [`draft_handoff.py`](./draft_handoff.py)); `ready_for_approval(engine)` lists the tickets waiting.
+
+| Field | Content |
+| --- | --- |
+| `version`, `ticket_id`, `rfp_id`, `currency`, `client_name`, `max_iterations` | The ticket and the limit used |
+| `needs_human_review` | The departments whose section used its tries |
+| `sections[]` | One per active department, never dropped |
+| `sections[].department_id`, `department_name`, `owner` | Who approves it in part 3 |
+| `sections[].status` | `passed` or `needs_human_review` |
+| `sections[].draft_content` | The Markdown of the last draft |
+| `sections[].evaluation` | The structured `EvaluationResult` of that draft, in the shape the ticket asks for (`pass` is written `passed`, a reserved word in Python): `department_id`, `iteration`, `readability {passed, score, details}`, `relevance {passed, missing_aspects[]}`, `compliance {passed, rule_ids[], violations[]}`, `overall_pass` and `feedback_for_generator` (a concrete line per problem, with what to do). Each block also has `issues` (or `violations`) with `rule`, `problem`, `fix`, `fixable` |
+| `sections[].iterations`, `stopped_early`, `history[]` | How many writings, whether it stopped before the limit, and every evaluation of the loop |
+
+### Use
+
+```bash
+uv run --project services/api python scripts/rfp_intake.py draft <ticket_id>   # spends real model requests
+```
+
+In the backoffice, the ticket page has the button "Generar el borrador de la propuesta" and then shows each draft, how each evaluator judged it and which sections need a person.
+
+### Tests of part 2
+
+```bash
+cd services/api && uv run pytest tests/test_rfp_response.py        # evaluators, loop and limit, storage, statuses, HTTP
+uv run pytest tests/pipelines/test_rfp_guidelines.py tests/pipelines/test_rfp_response_agents.py   # from the root: rules of section 5, writer and evaluators, with their failing cases
+npm run test:backoffice                                            # from the root
+```
+
+They use a scripted model, so no request is spent: they check the code around the model, not the quality of what a real model writes.
+
+**With the real model** (26 requests in two rounds, on local copies of the analysed tickets, never on Supabase):
+
+- First round (request-1, Vantex): the relevance judge failed a draft for the guarantee (it "was not asked by the client") and for not giving prices the RFP does not have. Its instructions were changed (the company rules are mandatory; pending is correct) and only its "no" fails a section. After that both sections passed at the first writing.
+- Second round: request-1 (EUR) passed both sections at the first writing. In request-2 (support, USD) the writer added conditions to the guarantee that nobody gave ("cancel at no extra cost") and no evaluator saw it, so that became a rule of the compliance check and an instruction of the writer. Run again, its first draft failed (it did not say the currency), the writer got the feedback and the second one passed. With the headquarters removed from the input on purpose, the section went to `needs_human_review` at once.
+
+The new rule about invented conditions is covered by tests with the sentences the model wrote; in the last run the writer did not repeat them, so the rule itself has not fired with a real draft.
+
+### Design questions of part 2
+
+**What does each evaluator need to know, only its section or the whole document?** Only its section, never the document. Readability gets the text of the draft alone. Compliance gets the draft, the department, the currency of the headquarters and the client's name. Relevance gets the draft and what part 1 found for that department (its key aspects, its extracts and the shared facts), not the Markdown of the RFP and not the analysis of other departments. A test checks that a department's evaluator does not receive what belongs to another.
+
+**How do two evaluators running in parallel avoid a conflict when writing the shared state?** They do not write the same thing. Each evaluator only adds its own result to a list (a reducer that appends), tagged with the iteration, and none reads what another wrote. A single node, `decide`, runs when the three have finished and is the only one that puts them together. Each department has a state of its own (a graph per department), so two sections never overwrite each other. The writes to the database that follow the progress go one at a time (a lock), and the final save of sections, ticket and handoff is one transaction.
+
+**How does Sales see that a section in `needs_human_review` is provisional?** The ticket takes the status `needs_human_review` (badge in amber and a notice at the top), and each section that used its tries is drawn in amber with the heading "Borrador provisional, necesita revisión humana" and the number of tries. Under the draft it shows what each evaluator said and what was wrong. The same section reaches part 3 with `status: needs_human_review`, its last draft and its last `EvaluationResult`, and the sections that passed are shown as passed.
+
+**Is the writer's feedback specific or generic?** Specific, and it is built by code: one line per problem, with the id of the rule, what was found (with the figure) and what to change, for example "[cierre-minimo-15-dias-habiles] La sección compromete un cierre de 10 días hábiles, menos del mínimo de 15. Sube el compromiso de cierre a 15 días hábiles como mínimo." The rules of the briefing, the invented figures, the missing figures of the client and the sentence length give this kind of line every time. What the model judges in relevance depends on the model: in the first real run it asked for prices the RFP never gave and called the guarantee "not requested", which is generic and wrong; its instructions were changed after that, but a model can still be wrong. With the real model it has been seen once: a support draft that did not say the currency got that line, added it and passed at the second writing. One case is not much evidence.
+
+### Limits of part 2
+
+- Optional knowledge base (RAG): not used. It lives in another branch that is not merged; the rules of the guidelines are written in the writer's instructions instead.
+- The drafting is also a background task of the API process: a restart cuts it (the ticket says so and can be drafted again). A model failure keeps the ticket where it was, with the reason, and can be retried.
+- The draft is a first one: it gives no prices unless the RFP states them, and leaves what is unknown as pending, on purpose.
+- The reference check by the model only runs when the text mentions references or past work; a name written in another way is not seen.
+- The readability scores of a section with fewer than 100 words are not available (the library needs 100): the sentence lengths decide.
+- The evaluators are in Spanish for the user and in English for the model; what a model judges can be wrong, which is why the facts that can be checked by code are checked by code.
+- The evaluators do not check every claim: a draft can carry a filler line they accept (in one real run, an "SLA" of the shortlist in a selection section). A person still has to read it, which is what part 3 does.

@@ -1,8 +1,8 @@
 """PostgreSQL tables of the RFP intake (SQLModel), on the same database stack as the inventory (``DATABASE_URL``).
 
 They have their own registry, so they are created by :func:`init_tables` and never mixed with the inventory's metadata.
-The engine is always given by the caller. ``draft_content``, ``evaluation_results`` and the approval columns belong to
-later parts of the briefing and stay empty here.
+The engine is always given by the caller. ``draft_content`` and ``evaluation_results`` are filled by part 2; the approval
+columns belong to part 3 and stay empty.
 """
 
 from datetime import datetime, timezone
@@ -17,6 +17,10 @@ class TicketStatus(StrEnum):
     analizando = "analizando"
     descartado = "descartado"
     analisis_completo = "analisis_completo"
+    # Part 2 (drafting and evaluating each section): briefing, section 2.3.
+    generando_borrador = "generando_borrador"
+    en_evaluacion = "en_evaluación"
+    needs_human_review = "needs_human_review"
 
 
 def utcnow() -> datetime:
@@ -82,6 +86,21 @@ class DepartmentSection(RFPBase, table=True):
     approval_status: str | None = None
     approver: str | None = None
     approved_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+
+
+class DraftResult(RFPBase, table=True):
+    """The outcome of part 2 for a ticket, written once when every section has been drafted and evaluated.
+
+    It is a table of its own, not columns of the ticket, so the tables that part 1 already created in a database stay as they
+    are. A ticket in `generando_borrador` or `en_evaluación` without a row here is still being worked on; with one, it is
+    waiting for part 3. ``handoff`` is the contract of ``draft_handoff.py``.
+    """
+
+    __tablename__ = "rfp_draft_results"
+
+    ticket_id: str = Field(foreign_key="rfp_tickets.ticket_id", primary_key=True)
+    finished_at: datetime = _timestamp()
+    handoff: dict = Field(default_factory=dict, sa_column=Column(JSON))
 
 
 def init_tables(engine) -> None:

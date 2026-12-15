@@ -7,9 +7,9 @@ import { ArrowLeft } from "lucide-react";
 import TicketStatusBadge from "../components/rfp/TicketStatusBadge";
 import { ErrorBanner } from "../components/ui/Field";
 import LoadingState from "../components/ui/LoadingState";
-import { POLL_MS, describeRfpError, getTicket, isRunning, retryTicket } from "../lib/rfp";
+import { POLL_MS, describeRfpError, draftTicket, getTicket, isRunning, retryTicket } from "../lib/rfp";
 import { useAsyncResource } from "../lib/useAsyncResource";
-import type { DepartmentSection, RfpMetadata, SalesRequest, TicketDetail } from "../types/rfp";
+import type { DepartmentSection, EvaluationResult, Issue, RfpMetadata, SalesRequest, TicketDetail } from "../types/rfp";
 
 const describe = (err: unknown) => describeRfpError(err, "No se pudo cargar el ticket.");
 
@@ -38,6 +38,8 @@ export default function RfpTicketDetailPage() {
 }
 
 function Ticket({ ticket, reload }: { ticket: TicketDetail; reload: () => Promise<unknown> }) {
+  const analysed = ticket.handoff !== null && ticket.metadata !== null && ticket.status !== "descartado" && ticket.status !== "analizando";
+  const drafting = ticket.status === "generando_borrador" || ticket.status === "en_evaluación";
   return (
     <>
       <header className="mt-4">
@@ -50,11 +52,22 @@ function Ticket({ ticket, reload }: { ticket: TicketDetail; reload: () => Promis
         </div>
       </header>
 
-      {isRunning(ticket) && <LoadingState label="Analizando el documento. Puede tardar unos minutos." className="mt-6" />}
-      {ticket.error && (
+      {isRunning(ticket) && (
+        <LoadingState
+          label={drafting ? "Redactando y evaluando el borrador. Puede tardar unos minutos." : "Analizando el documento. Puede tardar unos minutos."}
+          className="mt-6"
+        />
+      )}
+      {ticket.error && !drafting && (
         <>
           <ErrorBanner message={`El análisis no pudo terminar (${ticket.error}).`} className="mt-6" />
-          <Retry ticketId={ticket.ticket_id} label="Volver a analizar" reload={reload} />
+          <Action label="Volver a analizar" run={() => retryTicket(ticket.ticket_id)} failure="No se pudo volver a analizar." reload={reload} />
+        </>
+      )}
+      {ticket.error && drafting && (
+        <>
+          <ErrorBanner message={`El borrador no pudo terminar (${ticket.error}).`} className="mt-6" />
+          <Action label="Volver a generar el borrador" run={() => draftTicket(ticket.ticket_id)} failure="No se pudo volver a generar el borrador." reload={reload} />
         </>
       )}
       {ticket.status === "descartado" && (
@@ -62,15 +75,28 @@ function Ticket({ ticket, reload }: { ticket: TicketDetail; reload: () => Promis
           <p className="mt-6 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-200">
             No es una solicitud de propuesta. {ticket.discard_reason}
           </p>
-          <Retry ticketId={ticket.ticket_id} label="Sí es una RFP: analizarla" reload={reload} />
+          <Action label="Sí es una RFP: analizarla" run={() => retryTicket(ticket.ticket_id)} failure="No se pudo volver a analizar." reload={reload} />
         </>
       )}
 
-      {ticket.status === "analisis_completo" && ticket.metadata && (
+      {ticket.status === "analisis_completo" && (
+        <Action label="Generar el borrador de la propuesta" run={() => draftTicket(ticket.ticket_id)} failure="No se pudo generar el borrador." reload={reload} />
+      )}
+      {ticket.status === "needs_human_review" && (
         <>
+          <p className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/5 px-4 py-3 text-sm text-slate-200">
+            Alguna sección no pasó la evaluación tras varios intentos. Se conserva su último borrador y el motivo para que una persona lo revise.
+          </p>
+          <Action label="Volver a generar el borrador" run={() => draftTicket(ticket.ticket_id)} failure="No se pudo volver a generar el borrador." reload={reload} />
+        </>
+      )}
+
+      {analysed && ticket.metadata && ticket.handoff && (
+        <>
+          {ticket.sections.some((section) => section.draft_content) && <Drafts sections={ticket.sections} />}
           <p className="mt-6 text-slate-200">{ticket.metadata.overview}</p>
-          {ticket.handoff && <SalesSummary requests={ticket.handoff.sales_requests} />}
-          {ticket.handoff && <NotCovered sentences={ticket.handoff.not_covered} />}
+          <SalesSummary requests={ticket.handoff.sales_requests} />
+          <NotCovered sentences={ticket.handoff.not_covered} />
           <Facts metadata={ticket.metadata} />
           <h2 className="mt-10 text-xl font-semibold text-white">Qué tiene que hacer cada departamento</h2>
           {ticket.sections.map((section) => (
@@ -84,18 +110,28 @@ function Ticket({ ticket, reload }: { ticket: TicketDetail; reload: () => Promis
   );
 }
 
-function Retry({ ticketId, label, reload }: { ticketId: string; label: string; reload: () => Promise<unknown> }) {
+function Action({
+  label,
+  run,
+  failure,
+  reload,
+}: {
+  label: string;
+  run: () => Promise<unknown>;
+  failure: string;
+  reload: () => Promise<unknown>;
+}) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const retry = async () => {
+  const click = async () => {
     setSending(true);
     setError(null);
     try {
-      await retryTicket(ticketId);
+      await run();
       await reload();
     } catch (err) {
-      setError(describeRfpError(err, "No se pudo volver a analizar."));
+      setError(describeRfpError(err, failure));
     } finally {
       setSending(false);
     }
@@ -105,7 +141,7 @@ function Retry({ ticketId, label, reload }: { ticketId: string; label: string; r
     <div className="mt-3">
       <button
         type="button"
-        onClick={() => void retry()}
+        onClick={() => void click()}
         disabled={sending}
         className="rounded-xl border border-cyan-400/40 px-4 py-2 text-sm font-semibold text-cyan-300 hover:bg-cyan-400/10 disabled:opacity-50"
       >
@@ -113,6 +149,100 @@ function Retry({ ticketId, label, reload }: { ticketId: string; label: string; r
       </button>
       {error && <ErrorBanner message={error} className="mt-3" />}
     </div>
+  );
+}
+
+function Drafts({ sections }: { sections: DepartmentSection[] }) {
+  return (
+    <>
+      <h2 className="mt-8 text-xl font-semibold text-white">Borrador de la propuesta</h2>
+      {sections.map((section) => (
+        <Draft key={section.department_id} section={section} />
+      ))}
+    </>
+  );
+}
+
+function Draft({ section }: { section: DepartmentSection }) {
+  const evaluation = section.evaluation;
+  const inProgress = evaluation?.in_progress === true;
+  const review = evaluation?.status === "needs_human_review";
+  const last = evaluation?.readability ? (evaluation as EvaluationResult) : undefined;
+  return (
+    <section
+      className={`mt-4 rounded-2xl border p-6 ${review ? "border-amber-400/40 bg-amber-400/5" : "border-slate-800 bg-slate-900"}`}
+      aria-label={`Borrador de ${section.department_name}`}
+    >
+      <h3 className="text-lg font-semibold text-white">{section.department_name}</h3>
+      <p className="text-sm font-semibold">
+        {inProgress && <span className="text-cyan-300">Intento {evaluation?.iteration}: evaluando…</span>}
+        {!inProgress && review && (
+          <span className="text-amber-300">
+            Borrador provisional, necesita revisión humana: no pasó la evaluación en {evaluation?.iterations} intento(s)
+            {evaluation?.stopped_early ? " (algo que reescribir no puede arreglar)" : ""}
+          </span>
+        )}
+        {!inProgress && evaluation?.status === "passed" && (
+          <span className="text-emerald-300">Pasó la evaluación en {evaluation.iterations} intento(s)</span>
+        )}
+      </p>
+      <DraftText markdown={section.draft_content ?? ""} />
+      {last && <Evaluation result={last} />}
+    </section>
+  );
+}
+
+/** The draft is Markdown written by a model: headings show as headings and the emphasis marks are dropped. It is only ever
+ * rendered as text, never as HTML. */
+function DraftText({ markdown }: { markdown: string }) {
+  return (
+    <div className="mt-3 text-sm text-slate-200">
+      {markdown.split("\n").map((line, index) => {
+        const heading = /^\s*#{1,6}\s+/.test(line);
+        const text = line.replace(/^\s*#{1,6}\s+/, "").replace(/\*\*/g, "");
+        if (!text.trim()) return null;
+        return (
+          <p key={index} className={heading ? "font-semibold text-white" : "mt-1"}>
+            {text}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+function Evaluation({ result }: { result: EvaluationResult }) {
+  const rows: { name: string; passed: boolean; problems: Issue[]; extra?: string }[] = [
+    { name: "Legibilidad", passed: result.readability.passed, problems: result.readability.issues },
+    {
+      name: "Pertinencia con lo que pide la RFP",
+      passed: result.relevance.passed,
+      problems: result.relevance.issues,
+      extra: result.relevance.missing_aspects.length ? `Falta: ${result.relevance.missing_aspects.join("; ")}` : undefined,
+    },
+    { name: "Cumplimiento de los lineamientos", passed: result.compliance.passed, problems: result.compliance.violations },
+  ];
+  return (
+    <ul className="mt-4 space-y-2 text-sm" aria-label="Resultado de la evaluación">
+      {rows.map((row) => (
+        <li key={row.name}>
+          <span className={row.passed ? "font-semibold text-emerald-300" : "font-semibold text-amber-300"}>
+            {row.passed ? "Pasa" : "No pasa"}
+          </span>
+          <span className="text-slate-200"> · {row.name}</span>
+          {row.extra && <span className="block text-slate-400">{row.extra}</span>}
+          {row.problems.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 text-slate-300">
+              {row.problems.map((issue) => (
+                <li key={`${issue.rule}-${issue.problem}`}>
+                  {issue.problem} <span className="text-slate-400">{issue.fix}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

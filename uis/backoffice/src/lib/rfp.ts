@@ -26,6 +26,12 @@ export const retryTicket = (ticketId: string) =>
     method: "POST",
   });
 
+/** Write and evaluate the proposal section of every department (part 2). */
+export const draftTicket = (ticketId: string) =>
+  jsonRequest<{ ticket_id: string; rfp_id: string; status: string }>(`${PREFIX}/tickets/${encodeURIComponent(ticketId)}/draft`, {
+    method: "POST",
+  });
+
 /** Why a file cannot be sent, or null if it can. The API checks again. */
 export function fileProblem(file: File): string | null {
   if (!file.name.toLowerCase().endsWith(".pdf")) return "La RFP tiene que ser un archivo PDF.";
@@ -33,16 +39,19 @@ export function fileProblem(file: File): string | null {
   return null;
 }
 
-/** Still being analysed (a ticket with an error is not: nothing more will happen on its own). */
-export const isRunning = (ticket: Pick<TicketSummary, "status" | "error">) =>
-  ticket.status === "analizando" && !ticket.error;
+/** Being analysed or drafted (a ticket with an error is not: nothing more will happen on its own). */
+export const isRunning = (ticket: Pick<TicketSummary, "status" | "error" | "drafted">) =>
+  !ticket.error &&
+  (ticket.status === "analizando" ||
+    ticket.status === "generando_borrador" ||
+    (ticket.status === "en_evaluación" && !ticket.drafted));
 
 export function describeRfpError(err: unknown, fallback = "No se pudo completar la operación."): string {
   if (!(err instanceof ApiError)) return fallback;
   if (err.status === 0) return "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.";
   if (err.status === 403) return "Solo administradores y managers pueden trabajar con las RFPs.";
   if (err.status === 404) return "No se encontró este ticket.";
-  if (err.status === 409) return "Este ticket ya se está analizando o ya terminó. Recarga la página.";
+  if (err.status === 409) return "Este ticket ya se está procesando o ya terminó esa fase. Recarga la página.";
   if (err.status === 413) return "El PDF supera los 10 MB.";
   if (err.status === 422) return "El archivo no es un PDF válido.";
   if (err.status >= 500) return "El servidor ha tenido un problema. Inténtalo de nuevo en unos minutos.";

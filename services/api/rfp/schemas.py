@@ -4,6 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from data.pipelines.rfp_intake.draft_handoff import DraftHandoff
 from data.pipelines.rfp_intake.handoff import Handoff
 
 
@@ -23,6 +24,7 @@ class TicketSummary(BaseModel):
     updated_at: datetime
     discard_reason: str | None
     error: str | None
+    drafted: bool = False
     client_name: str | None
     departments_needed: list[str]
 
@@ -45,6 +47,10 @@ class Section(BaseModel):
     department_name: str
     ask: str
     key_aspects: KeyAspects
+    # Part 2: the draft and what the evaluators said (None until the section is drafted). While it is being drafted the
+    # evaluation only holds the progress: ``in_progress``, the iteration and the last evaluation seen.
+    draft_content: str | None = None
+    evaluation: dict | None = None
 
 
 class Readability(BaseModel):
@@ -74,3 +80,4 @@ class TicketDetail(TicketSummary):
     metadata: Metadata | None
     sections: list[Section]
     handoff: Handoff | None
+    draft_handoff: DraftHandoff | None = None

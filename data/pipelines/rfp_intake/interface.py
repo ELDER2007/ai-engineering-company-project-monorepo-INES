@@ -17,7 +17,7 @@ from data.pipelines.rfp_intake.agents import MAX_DOCUMENT_CHARS, Model
 from data.pipelines.rfp_intake.convert import ConversionError
 from data.pipelines.rfp_intake.departments import CURRENCY_BY_HQ, DEPARTMENTS
 from data.pipelines.rfp_intake.handoff import Handoff
-from data.pipelines.rfp_intake.store import DepartmentSection, RFPMetadata, Ticket, TicketStatus, init_tables, utcnow
+from data.pipelines.rfp_intake.store import DepartmentSection, DraftResult, RFPMetadata, Ticket, TicketStatus, init_tables, utcnow
 
 __all__ = ["MAX_PDF_BYTES", "InvalidUpload", "NotRetriable", "claim_for_retry", "mark_interrupted", "init_tables", "create_ticket", "process_ticket", "get_ticket", "list_tickets", "get_handoff", "ready_for_drafting"]
 
@@ -99,18 +99,28 @@ def claim_for_retry(engine, ticket_id: str) -> dict | None:
 
 
 def mark_interrupted(engine) -> int:
-    """For the start of the server: an analysis that was running died with the previous process, so say so on the ticket
-    instead of showing "analysing" for ever. If it was running elsewhere after all, saving its result clears the mark."""
+    """For the start of the server: an analysis or a drafting that was running died with the previous process, so say so on
+    the ticket instead of showing "working" for ever. If it was running elsewhere after all, saving its result clears the mark."""
     with Session(engine) as session:
         marked = session.exec(
             update(Ticket)
             .where(Ticket.status == TicketStatus.analizando, Ticket.error.is_(None))
             .values(error="el análisis se interrumpió porque el servidor se reinició", updated_at=utcnow())
-        )
+        ).rowcount
+        # A drafting is over when its result row exists (a ticket that passed everything stays in `en_evaluación`).
+        marked += session.exec(
+            update(Ticket)
+            .where(
+                Ticket.status.in_([TicketStatus.generando_borrador, TicketStatus.en_evaluacion]),
+                Ticket.error.is_(None),
+                Ticket.ticket_id.not_in(select(DraftResult.ticket_id)),
+            )
+            .values(error="la redacción del borrador se interrumpió porque el servidor se reinició", updated_at=utcnow())
+        ).rowcount
         session.commit()
-        if marked.rowcount:
-            logger.warning("RFP intake: %s analysis(es) were interrupted by a restart", marked.rowcount)
-        return marked.rowcount
+        if marked:
+            logger.warning("RFP intake: %s analysis(es) or drafting(s) were interrupted by a restart", marked)
+        return marked
 
 
 def process_ticket(engine, ticket_id: str, model: Model | None = None) -> str | None:
@@ -219,7 +229,7 @@ def _utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
-def _summary(ticket: Ticket, metadata: RFPMetadata | None) -> dict:
+def _summary(ticket: Ticket, metadata: RFPMetadata | None, drafted: bool = False) -> dict:
     return {
         "ticket_id": ticket.ticket_id,
         "rfp_id": ticket.rfp_id,
@@ -230,6 +240,8 @@ def _summary(ticket: Ticket, metadata: RFPMetadata | None) -> dict:
         "updated_at": _utc(ticket.updated_at),
         "discard_reason": ticket.discard_reason,
         "error": ticket.error,
+        # Part 2 has finished for this ticket: a draft and its evaluations exist (and it waits for part 3).
+        "drafted": drafted,
         "client_name": metadata.client_name if metadata else None,
         "departments_needed": list(metadata.departments_needed or []) if metadata else [],
     }
@@ -239,12 +251,13 @@ def list_tickets(engine, limit: int = 50) -> list[dict]:
     """The newest tickets first."""
     with Session(engine) as session:
         query = (
-            select(Ticket, RFPMetadata)
+            select(Ticket, RFPMetadata, DraftResult.ticket_id)
             .join(RFPMetadata, RFPMetadata.ticket_id == Ticket.ticket_id, isouter=True)
+            .join(DraftResult, DraftResult.ticket_id == Ticket.ticket_id, isouter=True)
             .order_by(Ticket.created_at.desc())
             .limit(limit)
         )
-        return [_summary(ticket, metadata) for ticket, metadata in session.exec(query).all()]
+        return [_summary(ticket, metadata, drafted is not None) for ticket, metadata, drafted in session.exec(query).all()]
 
 
 def get_ticket(engine, ticket_id: str) -> dict | None:
@@ -255,7 +268,8 @@ def get_ticket(engine, ticket_id: str) -> dict | None:
             return None
         metadata = session.get(RFPMetadata, ticket.rfp_id)
         rows = session.exec(select(DepartmentSection).where(DepartmentSection.ticket_id == ticket_id)).all()
-        detail = _summary(ticket, metadata)
+        result = session.get(DraftResult, ticket_id)
+        detail = _summary(ticket, metadata, result is not None)
         detail["handoff"] = ticket.handoff
         detail["metadata"] = None
         if metadata:
@@ -268,9 +282,13 @@ def get_ticket(engine, ticket_id: str) -> dict | None:
                 "department_name": DEPARTMENTS[row.department_id].name,
                 "ask": DEPARTMENTS[row.department_id].lead,
                 "key_aspects": row.key_aspects,
+                # Part 2: the draft of the section and how the evaluators judged it (empty until it is drafted).
+                "draft_content": row.draft_content,
+                "evaluation": row.evaluation_results,
             }
             for row in sorted(rows, key=lambda row: order.index(row.department_id))
         ]
+        detail["draft_handoff"] = result.handoff if result else None
         return detail
 
 

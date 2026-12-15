@@ -1,4 +1,4 @@
-# `rfp_intake`: recepción y enrutamiento de RFPs (parte 1 de 3)
+# `rfp_intake`: recepción, enrutamiento y redacción de RFPs (partes 1 y 2 de 3)
 
 Ventas recibe solicitudes de propuesta (RFP) en PDF. Este pipeline dice si un documento lo es de verdad y, si lo es, qué tiene que hacer cada departamento y a quién preguntar. Reglas de negocio: [`rfp-recepcion.md`](../../../rfp-recepcion.md).
 
@@ -96,3 +96,99 @@ Usan un modelo guionizado, una base de datos temporal y PDF construidos por la p
 - La protección de cifras es estricta: una cantidad escrita con letras en el documento y con dígitos por el modelo se convierte en pregunta abierta.
 - Solo se analizan los primeros 60.000 caracteres; la visión general lo avisa cuando ocurre.
 - Las subidas hechas dentro de un contenedor Docker se pierden al recrearlo (la imagen sí incluye los datos de nltk).
+
+## Parte 2: redactar y evaluar las secciones
+
+La parte 2 arranca del traspaso de arriba (nunca del PDF) y escribe, para cada departamento activo, su sección de la propuesta económica. Tres evaluadores revisan cada sección, y vuelve a su redactor con comentarios concretos hasta que pasa o se agota el límite de intentos.
+
+```
+POST /rfp/tickets/{id}/draft -> ticket `generando_borrador`, respuesta 202
+  en segundo plano, en un grafo propio (`rfp_response`, en `response_graph.py`), una rama por departamento en paralelo:
+    redactar -> legibilidad | pertinencia | cumplimiento (los tres en paralelo) -> decidir
+                  ^                                                                  |
+                  +---- falla y quedan intentos: comentarios al mismo redactor ------+
+    decidir: pasa -> sección `passed`
+             falla sin intentos (3), o algo que reescribir no arregla -> sección `needs_human_review`, se conserva el último borrador
+  -> ticket `needs_human_review` si alguna sección acabó así, si no `en_evaluación`; se guarda el traspaso a la parte 3
+```
+
+| Archivo | Qué contiene |
+| --- | --- |
+| `response_interface.py` | Lo que llaman la API y los scripts: `claim_for_drafting`, `process_drafting`, `get_draft_handoff`, `ready_for_approval` |
+| `response_graph.py` | El grafo: un ciclo por departamento, los tres evaluadores en paralelo, el límite |
+| `drafting.py` | El redactor de un departamento (instrucciones, entrada desde el traspaso de la parte 1, revisión con comentarios) |
+| `evaluation.py` | Los tres evaluadores y el `EvaluationResult` estructurado (`compliance.rule_ids` son las reglas comprobadas; cada violación lleva el id de la regla que rompe) |
+| `guidelines.py` | La sección 5 del briefing como reglas que comprueba un programa (`rules_for` da las mismas reglas al redactor) |
+| `draft_handoff.py` | El contrato con la parte 3 |
+
+**Los evaluadores.** Corren en paralelo sobre el mismo borrador.
+
+- *Legibilidad* (programa): `score` es el Gunning Fog de la librería (vacío con menos de 100 palabras); longitud de las frases (media de 25 palabras como máximo, ninguna de más de 45), longitud de la sección y las puntuaciones de py-readability-metrics cuando la sección tiene 100 palabras (Gunning Fog como tope: las fórmulas son del inglés, así que deciden las longitudes de frase).
+- *Pertinencia* (programa + modelo): toda cifra del borrador tiene que estar en el análisis de la RFP (o ser una de las reglas de la empresa: 90, 24, 15) y toda cifra que dio el cliente tiene que aparecer; el modelo juzga si la sección responde a lo que la RFP pide al departamento. Se le dice que las reglas de la empresa son obligatorias y que dejar algo pendiente es correcto, para que no pida precios que la RFP nunca dio.
+- *Cumplimiento* (programa, y el modelo solo para encontrar nombres): las reglas de la sección 5. Garantía de 90 días, precio en la moneda de la sede (EUR para España, USD para Miami, y ninguna otra), ningún cierre de menos de 15 días hábiles en una búsqueda, SLA de respuesta de 24 horas en soporte. Solo cuando el texto habla de referencias o de trabajos pasados se pide al modelo que liste los clientes nombrados como referencia; el propio cliente que pide la propuesta no cuenta.
+
+**Iteraciones.** Como máximo 3 redacciones por sección (`MAX_ITERATIONS`). Un fallo que reescribir no arregla (la RFP no dice dónde tiene su sede el cliente, así que no se puede saber la moneda) manda la sección a una persona de inmediato (`stopped_early`). Una sección que agota sus intentos conserva su último borrador y su última evaluación, queda marcada `needs_human_review` y va igualmente en el traspaso. El ticket nunca se descarta, y una sección no arrastra a las demás.
+
+**Estados** (briefing, sección 2.3): `generando_borrador` mientras se escribe, `en_evaluación` mientras se evalúa, `needs_human_review` cuando una sección agotó sus intentos. El briefing no tiene estado para un ticket cuyas secciones pasaron todas, así que se queda en `en_evaluación` y la fila de `rfp_draft_results` indica que la redacción terminó (`drafted` en el ticket). No se usan estados de la parte 3.
+
+**Dónde se guarda.** Cada sección guarda su borrador en `rfp_department_sections.draft_content` y su evaluación en `evaluation_results` (se actualizan tras cada borrador y cada evaluación, así la pantalla sigue el trabajo). Cuando todas las secciones terminan, el traspaso se escribe en la tabla nueva `rfp_draft_results` (tabla nueva, para que las tablas que la parte 1 ya creó en una base de datos no cambien).
+
+### Traspaso a la parte 3
+
+`GET /rfp/tickets/{id}/draft-handoff` o `response_interface.get_draft_handoff(engine, ticket_id)` (contrato en [`draft_handoff.py`](./draft_handoff.py)); `ready_for_approval(engine)` lista los tickets que esperan.
+
+| Campo | Contenido |
+| --- | --- |
+| `version`, `ticket_id`, `rfp_id`, `currency`, `client_name`, `max_iterations` | El ticket y el límite usado |
+| `needs_human_review` | Los departamentos cuya sección agotó sus intentos |
+| `sections[]` | Una por departamento activo, nunca se omite ninguna |
+| `sections[].department_id`, `department_name`, `owner` | Quién la aprueba en la parte 3 |
+| `sections[].status` | `passed` o `needs_human_review` |
+| `sections[].draft_content` | El Markdown del último borrador |
+| `sections[].evaluation` | El `EvaluationResult` estructurado de ese borrador, con la forma que pide el ticket (`pass` se escribe `passed`, palabra reservada de Python): `department_id`, `iteration`, `readability {passed, score, details}`, `relevance {passed, missing_aspects[]}`, `compliance {passed, rule_ids[], violations[]}`, `overall_pass` y `feedback_for_generator` (una línea concreta por problema, con qué hacer). Cada bloque trae además `issues` (o `violations`) con `rule`, `problem`, `fix`, `fixable` |
+| `sections[].iterations`, `stopped_early`, `history[]` | Cuántas redacciones, si paró antes del límite y todas las evaluaciones del ciclo |
+
+### Uso
+
+```bash
+uv run --project services/api python scripts/rfp_intake.py draft <ticket_id>   # gasta peticiones del modelo real
+```
+
+En el backoffice, la página del ticket tiene el botón «Generar el borrador de la propuesta» y luego muestra cada borrador, cómo lo juzgó cada evaluador y qué secciones necesitan a una persona.
+
+### Pruebas de la parte 2
+
+```bash
+cd services/api && uv run pytest tests/test_rfp_response.py        # evaluadores, ciclo y límite, guardado, estados, HTTP
+uv run pytest tests/pipelines/test_rfp_guidelines.py tests/pipelines/test_rfp_response_agents.py   # desde la raíz: reglas de la sección 5, redactor y evaluadores, con sus casos de fallo
+npm run test:backoffice                                            # desde la raíz
+```
+
+Usan un modelo guionizado, así que no gastan peticiones: comprueban el código que rodea al modelo, no la calidad de lo que escribe un modelo real.
+
+**Con el modelo real** (26 peticiones en dos rondas, sobre copias locales de los tickets analizados, nunca sobre Supabase):
+
+- Primera ronda (request-1, Vantex): el juez de pertinencia suspendía un borrador por la garantía (que «no pidió el cliente») y por no dar precios que la RFP no tiene. Se cambiaron sus instrucciones (las reglas de la empresa son obligatorias; dejar algo pendiente es correcto) y solo su «no» suspende una sección. Después, las dos secciones pasaron a la primera redacción.
+- Segunda ronda: request-1 (EUR) pasó las dos secciones a la primera. En request-2 (soporte, USD) el redactor añadió a la garantía condiciones que nadie dio («cancelar sin coste adicional») y ningún evaluador lo vio, así que pasó a ser una regla de cumplimiento y una instrucción del redactor. Al repetirla, el primer borrador falló (no decía la moneda), el redactor recibió el feedback y el segundo pasó. Quitando a propósito la sede de la entrada, la sección fue a `needs_human_review` de inmediato.
+
+La regla nueva sobre condiciones inventadas está cubierta por pruebas con las frases que escribió el modelo; en la última prueba el redactor no las repitió, así que la regla no se ha disparado todavía con un borrador real.
+
+### Preguntas de diseño de la parte 2
+
+**¿Qué necesita saber cada evaluador, solo su sección o el documento completo?** Solo su sección, nunca el documento. Legibilidad recibe solo el texto del borrador. Cumplimiento recibe el borrador, el departamento, la moneda de la sede y el nombre del cliente. Pertinencia recibe el borrador y lo que la parte 1 encontró para ese departamento (sus aspectos clave, sus extractos y los datos compartidos), no el Markdown de la RFP ni el análisis de otros departamentos. Una prueba comprueba que el evaluador de un departamento no recibe lo de otro.
+
+**¿Cómo evitas que dos evaluadores en paralelo entren en conflicto al escribir en el estado compartido?** No escriben lo mismo. Cada evaluador solo añade su resultado a una lista (un reductor que añade), marcado con la iteración, y ninguno lee lo que escribió otro. Un único nodo, `decide`, corre cuando terminan los tres y es el único que los junta. Cada departamento tiene su propio estado (un grafo por departamento), así que dos secciones nunca se pisan. Las escrituras en la base de datos que siguen el progreso van de una en una (un cerrojo) y el guardado final de secciones, ticket y traspaso es una sola transacción.
+
+**¿Cómo ve Ventas que una sección en `needs_human_review` es provisional?** El ticket pasa al estado `needs_human_review` (etiqueta ámbar y un aviso arriba), y cada sección que agotó sus intentos se dibuja en ámbar con el título «Borrador provisional, necesita revisión humana» y el número de intentos. Bajo el borrador se ve lo que dijo cada evaluador y qué estaba mal. La misma sección llega a la parte 3 con `status: needs_human_review`, su último borrador y su último `EvaluationResult`, y las que pasaron se muestran como pasadas.
+
+**¿El feedback del generador es específico o genérico?** Específico, y lo construye el código: una línea por problema, con el id de la regla, lo que se encontró (con la cifra) y qué cambiar, por ejemplo «[cierre-minimo-15-dias-habiles] La sección compromete un cierre de 10 días hábiles, menos del mínimo de 15. Sube el compromiso de cierre a 15 días hábiles como mínimo.» Las reglas del briefing, las cifras inventadas, las cifras del cliente que faltan y la longitud de las frases dan siempre una línea así. Lo que juzga el modelo en pertinencia depende del modelo: en la primera prueba real pidió precios que la RFP nunca dio y llamó a la garantía «no pedida», que es genérico y erróneo; sus instrucciones se cambiaron después, pero un modelo aún puede equivocarse. Con el modelo real se ha visto una vez: un borrador de soporte que no decía la moneda recibió esa línea, la añadió y pasó a la segunda redacción. Un solo caso es poca evidencia.
+
+### Límites de la parte 2
+
+- Base de conocimiento opcional (RAG): no se usa. Está en otra rama que no está fusionada; las reglas de los lineamientos van escritas en las instrucciones del redactor.
+- La redacción también es una tarea en segundo plano del proceso de la API: un reinicio la corta (el ticket lo dice y se puede volver a redactar). Un fallo del modelo deja el ticket donde estaba, con el motivo, y se puede reintentar.
+- El borrador es un primero: no da precios si la RFP no los dice y deja lo que no se sabe como pendiente, a propósito.
+- La comprobación de referencias por el modelo solo corre cuando el texto menciona referencias o trabajos pasados; un nombre escrito de otra forma no se ve.
+- Las puntuaciones de legibilidad de una sección de menos de 100 palabras no existen (la librería pide 100): deciden las longitudes de frase.
+- Lo que juzga un modelo puede ser erróneo, por eso lo que se puede comprobar con código se comprueba con código.
+- Los evaluadores no comprueban cada afirmación: un borrador puede llevar una línea de relleno que aceptan (en una prueba real, un «SLA» del plazo de la shortlist en una sección de selección). Una persona aún tiene que leerlo, que es lo que hace la parte 3.
