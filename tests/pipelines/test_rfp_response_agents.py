@@ -1,6 +1,6 @@
 """Unit tests of a writer and of the evaluators of part 2 (data/pipelines/rfp_intake/), with a scripted model: no request is spent.
 
-The writer of `seleccion` and the evaluators stand for the rest: the departments share the code. Each file of tests has its failing case:
+Each department has its own writer (writers/); the three share how the model is asked. Each file of tests has its failing case:
 a draft that the evaluation rejects. The loop around them (limit, persistence, HTTP) is tested in services/api/tests/test_rfp_response.py.
 
 Run them from the repository root:    uv run pytest tests/pipelines/test_rfp_response_agents.py
@@ -12,6 +12,7 @@ import pytest
 
 from data.pipelines.rfp_intake import agents, drafting, evaluation
 from data.pipelines.rfp_intake.handoff import Handoff, Workstream
+from data.pipelines.rfp_intake.writers import WRITERS, SelectionWriter, SupportWriter, TrainingWriter
 
 ASPECTS = agents.KeyAspects(
     summary="Buscar 5 mandos medios.",
@@ -35,7 +36,7 @@ CONTEXT = drafting.context_for(HANDOFF, "seleccion")
 # A draft that follows the briefing (section 5) for an executive search of a client in España.
 DRAFT_OK = (
     "## Búsqueda ejecutiva\nBuscaremos 5 mandos medios para Vantex Retail Group.\n- Definiremos los 5 perfiles con su equipo.\n"
-    "- El cierre será de 15 días hábiles como mínimo.\n- El precio se cotiza en EUR y se confirmará con Javier Almeida.\n"
+    "- El cierre será de 15 días hábiles como mínimo.\n- Las horas de consultoría se confirmarán con el cliente.\n- El precio se cotiza en EUR y se confirmará con Javier Almeida.\n"
     "Incluimos la garantía de satisfacción de 90 días."
 )
 # The same draft, promising what the guidelines forbid: a closing time under 15 business days (and a price in dollars).
@@ -94,6 +95,26 @@ def test_each_department_has_its_own_writer_with_its_own_data_and_rules():
     assert "Customer Support (outsourcing)" in system and "SLA de respuesta de 24 horas" in system and "USD" in system
     assert "15 business days" not in system and "Talent Selection" not in system  # nothing of the selection writer
     assert "NubeSoft" in message and "Vantex" not in message
+
+
+def test_the_three_writers_are_separate_agents_with_their_own_instructions():
+    assert {department: type(writer) for department, writer in WRITERS.items()} == {
+        "seleccion": SelectionWriter,
+        "capacitacion": TrainingWriter,
+        "soporte": SupportWriter,
+    }
+    assert [writer.name for writer in WRITERS.values()] == ["writer_seleccion", "writer_capacitacion", "writer_soporte"]
+    for department, writer in WRITERS.items():
+        instructions = writer.instructions("EUR")
+        assert writer.focus in instructions
+        assert not any(other.focus in instructions for key, other in WRITERS.items() if key != department)
+
+
+def test_a_writer_does_not_write_the_section_of_another_department():
+    model = model_saying({"content": DRAFT_OK})
+    with pytest.raises(ValueError):
+        SupportWriter().write(model, CONTEXT)
+    assert model.calls == []
 
 
 def test_a_rejected_draft_goes_back_to_its_writer_with_the_feedback():

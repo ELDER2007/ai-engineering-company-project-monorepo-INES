@@ -9,7 +9,9 @@ Briefing: [`rfp-recepcion.md`](../rfp-recepcion.md). Documentación: [`data/pipe
 - [x] Redactor por departamento a partir del traspaso de la parte 1 (sin releer el PDF) y tres evaluadores en paralelo (legibilidad, pertinencia, cumplimiento de la sección 5).
 - [x] Ciclo redactor-evaluador con comentarios concretos y límite de 3 intentos; la sección que lo agota conserva el último borrador y su evaluación, queda `needs_human_review` y va en el traspaso a la parte 3.
 - [x] Traspaso a la parte 3 (`rfp_draft_results`, `GET /rfp/tickets/{id}/draft-handoff`), ruta `POST /rfp/tickets/{id}/draft`, script `scripts/rfp_intake.py draft` y botón en el backoffice.
-- [x] Pruebas con modelo guionizado: 45 de la API, 30 en `tests/pipelines` (reglas, redactor y evaluadores con su caso de fallo de cumplimiento), 997 del backoffice.
+- [x] Pruebas con modelo guionizado: 46 de la API, 46 en `tests/pipelines` (reglas, redactores y evaluadores con su caso de fallo de cumplimiento), 997 del backoffice.
+- [x] (2026-12-15) Tres redactores separados (`writers/`), comprobación de los apartados del briefing 2.1 (`formato-seccion`) y del SLA presentado como negociable; las instrucciones nuevas no se han probado con el modelo real.
+- [x] (2026-12-15) Un borrador generado desde el backoffice contra Supabase (request-2), antes de esos cambios.
 - [x] Prueba con el modelo real (26 peticiones, copias locales): request-1 y request-2; un fallo real corregido con el feedback; se añadió la regla de no inventar condiciones de la garantía.
 - [x] `EvaluationResult` con la forma del enunciado (`readability`, `relevance`, `compliance`, `overall_pass`, `feedback_for_generator`); `pass` se escribe `passed`.
 - [x] Commit, push y Pull Request a `main` (incluye la parte 1: fusionar antes el PR #49).

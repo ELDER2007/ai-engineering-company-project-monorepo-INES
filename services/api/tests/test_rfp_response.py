@@ -341,12 +341,23 @@ def test_a_failure_a_rewrite_cannot_fix_goes_to_a_person_at_once(engine, analyse
     assert model.count("writer:seleccion") == 1
 
 
+def test_the_graph_has_one_writer_node_per_department_and_only_the_required_ones_write(engine, analysed):
+    model = DraftModel(BOTH_OK)
+    graph = response_graph.build_graph(model)
+    assert {"writer_seleccion", "writer_capacitacion", "writer_soporte"} <= set(graph.get_graph().nodes)
+
+    steps = [name for step in graph.stream({"handoff": handoff_of(engine, analysed)}) for name in step]
+
+    assert sorted(steps) == ["collect", "writer_capacitacion", "writer_seleccion"]  # collected once, after both
+    assert model.count("writer:soporte") == 0
+
+
 def test_the_three_evaluators_run_over_every_draft(engine, analysed):
     result = run_graph(engine, analysed, DraftModel(BOTH_OK))[0].evaluation
     assert (result.readability.passed, result.relevance.passed, result.compliance.passed) == (True, True, True)
     assert result.overall_pass and result.iteration == 1 and result.department_id == "seleccion"
     assert result.feedback_for_generator == ""
-    assert result.compliance.rule_ids == ["garantia-90-dias", "moneda-segun-sede", "sin-clientes-sin-anonimizar", "cierre-minimo-15-dias-habiles"]
+    assert result.compliance.rule_ids == ["garantia-90-dias", "moneda-segun-sede", "sin-clientes-sin-anonimizar", "cierre-minimo-15-dias-habiles", "formato-seccion"]
 
 
 def test_the_departments_run_at_the_same_time_and_none_waits_for_another(engine, analysed):

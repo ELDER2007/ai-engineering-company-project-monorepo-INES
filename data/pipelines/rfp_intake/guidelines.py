@@ -16,6 +16,34 @@ SLA_HOURS = 24
 # Conditions nobody gave: the briefing only names the standard 90-day guarantee, with no refunds, cancellations or free work.
 _INVENTED_TERMS = re.compile(r"cancel|reembols|devol|devuel|sin cost[oe]|gratuit|sin cargo|compensa|descuento|reemplaz|sustitu")
 
+# What section 2.1 of the briefing says each department brings to the proposal ("Qué aporta"), with the words that show a section
+# deals with each point. It checks that the point is there, not how well it is answered. The SLA of support has its own rule.
+CONTENT = {
+    "seleccion": (
+        ("Roles a cubrir", r"\broles?\b|\bpuestos?\b|\bperfil(?:es)?\b|\bposicion(?:es)?\b|\bvacantes?\b|\bcargos?\b|\bmandos\b"),
+        ("Tiempo estimado de cierre", r"\bcierre\b|\bcerra\w*|tiempo (?:estimado )?(?:de|para) (?:contratacion|incorporacion|cubrir)"),
+        ("Horas de consultoría necesarias", r"\bhoras?\b.{0,60}\bconsultor|\bconsultor\w*.{0,60}\bhoras?\b"),
+    ),
+    "capacitacion": (
+        ("Programas de formación aplicables", r"\bprogramas?\b|\bcursos?\b|\btaller(?:es)?\b|\bitinerarios?\b|\bmodulos?\b"),
+        ("Duración", r"\bduracion\b|\bdura(?:ra|ran)?\b|\bhoras?\b|\bsemanas?\b|\bmeses\b"),
+        ("Modalidad", r"\bmodalidad|\bpresencial|\bvirtual|\bonline\b|\ben linea\b|\bhibrid|\ba distancia\b|\bremot"),
+    ),
+    "soporte": (
+        ("Dotación de agentes", r"\bagentes?\b|\bdotacion\b"),
+        ("Turnos", r"\bturnos?\b|\bhorarios?\b|24\s*/\s*7|\bcobertura\b"),
+    ),
+}
+
+# The 24-hour SLA is a commitment: a sentence about it cannot open the door to another time.
+_SLA_SUBJECT = re.compile(r"\bsla\b|respuesta.*\b24\s*(?:horas|h)\b|\b24\s*(?:horas|h)\b.*respuesta")
+_REFERS_BACK = re.compile(r"^\W*(?:(?:este|esta|esto|dicho|dicha)\b|el (?:tiempo|plazo|compromiso|acuerdo)\b)")
+_WEAKENED = re.compile(
+    r"\bajust\w*|\bflexib\w*|\bnegociab\w*|\borientativ\w*|\baproximad\w*|\bprocura\w*|\bintenta\w*|\btrataremos\b|"
+    r"\b(?:puede|pueden|podra|podria) (?:variar|cambiar|modificar\w*|ampliar\w*|extender\w*)|segun (?:sus|las) necesidades|"
+    r"\ba convenir\b|\bsujeto a\b|\ben la medida\b"
+)
+
 # What shows that a text talks money in each currency. "$" is only taken as dollars: the text is in Spanish and never in pesos.
 _CURRENCY_MARKERS = {
     "EUR": re.compile(r"€|\beur\b|\beuros?\b", re.IGNORECASE),
@@ -56,7 +84,12 @@ def rules_for(department_id: str, currency: str | None) -> list[str]:
             f"never below {MIN_CLOSING_BUSINESS_DAYS}."
         )
     if department_id == "soporte":
-        rules.append(f"Say explicitly the response SLA of {SLA_HOURS} hours (write it as: SLA de respuesta de {SLA_HOURS} horas).")
+        rules.append(
+            f"Say explicitly the response SLA of {SLA_HOURS} hours (write it as: SLA de respuesta de {SLA_HOURS} horas), as a firm "
+            "commitment: never that it can be adjusted or is approximate."
+        )
+    points = "; ".join(name for name, _ in CONTENT[department_id])
+    rules.append(f"Deal with every one of these points: {points}. When the RFP gives no data for one, say it is to be confirmed.")
     return rules
 
 
@@ -67,6 +100,7 @@ def rule_ids(department_id: str) -> list[str]:
         ids.append("cierre-minimo-15-dias-habiles")
     if department_id == "soporte":
         ids.append("sla-24-horas")
+    ids.append("formato-seccion")
     return ids
 
 
@@ -109,7 +143,37 @@ def check(text: str, department_id: str, currency: str | None) -> list[Violation
                     f"Añade una frase: «SLA de respuesta de {SLA_HOURS} horas».",
                 )
             )
+        if _sla_is_weakened(text):
+            found.append(
+                Violation(
+                    "sla-24-horas",
+                    f"La sección debilita el SLA de respuesta de {SLA_HOURS} horas: dice que puede cambiar o que es aproximado.",
+                    f"Deja el SLA de respuesta de {SLA_HOURS} horas como compromiso firme y borra lo que lo condiciona.",
+                )
+            )
+
+    whole = _plain(text)
+    for name, words in CONTENT[department_id]:
+        if not re.search(words, whole):
+            found.append(
+                Violation(
+                    "formato-seccion",
+                    f"Falta el apartado «{name}», que el briefing pide a este departamento.",
+                    f"Añade un punto sobre «{name}»; si la RFP no da el dato, di que está por confirmar.",
+                )
+            )
     return found
+
+
+def _sla_is_weakened(text: str) -> bool:
+    """A sentence about the SLA, or one that goes on about it in the same line, that makes it negotiable."""
+    for line in text.splitlines():
+        about_the_sla = False
+        for sentence in _sentences(_plain(line)):
+            about_the_sla = bool(_SLA_SUBJECT.search(sentence) or (about_the_sla and _REFERS_BACK.search(sentence)))
+            if about_the_sla and _WEAKENED.search(sentence):
+                return True
+    return False
 
 
 def _check_currency(text: str, currency: str | None) -> list[Violation]:

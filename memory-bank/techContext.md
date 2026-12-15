@@ -13,7 +13,7 @@
 ## Añadido el 2026-12-14: redacción y evaluación de RFPs (parte 2)
 
 - Sin dependencias nuevas. Grafo propio `rfp_response` (LangGraph) en `data/pipelines/rfp_intake/response_graph.py`, separado de `rfp_intake`: una rama por departamento con el ciclo redactor, tres evaluadores en paralelo (legibilidad, pertinencia, cumplimiento) y decisión, con límite de 3 intentos.
-- Los lineamientos de la sección 5 del briefing son reglas en código (`guidelines.py`); el modelo solo juzga la pertinencia y busca nombres de clientes usados como referencia.
+- Los lineamientos de la sección 5 del briefing son reglas en código (`guidelines.py`, que también comprueba los apartados que el briefing 2.1 pide a cada departamento); hay un redactor por departamento en `writers/`; el modelo solo juzga la pertinencia y busca nombres de clientes usados como referencia.
 - Tabla nueva `rfp_draft_results` (traspaso a la parte 3); las tablas de la parte 1 no cambian, así que no hace falta migrar la base de Supabase. Los borradores van en `rfp_department_sections.draft_content` / `evaluation_results`.
 - Estados del briefing: `generando_borrador`, `en_evaluación`, `needs_human_review`. Un ticket con todo aprobado se queda en `en_evaluación` con fila en `rfp_draft_results`. No se usan estados de la parte 3.
 - La base de conocimiento (RAG, PR #43) no se usa: está en otra rama sin fusionar.

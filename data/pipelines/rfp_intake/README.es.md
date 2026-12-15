@@ -103,7 +103,7 @@ La parte 2 arranca del traspaso de arriba (nunca del PDF) y escribe, para cada d
 
 ```
 POST /rfp/tickets/{id}/draft -> ticket `generando_borrador`, respuesta 202
-  en segundo plano, en un grafo propio (`rfp_response`, en `response_graph.py`), una rama por departamento en paralelo:
+  en segundo plano, en un grafo propio (`rfp_response`, en `response_graph.py`), un nodo por departamento (writer_seleccion, writer_capacitacion, writer_soporte), en paralelo:
     redactar -> legibilidad | pertinencia | cumplimiento (los tres en paralelo) -> decidir
                   ^                                                                  |
                   +---- falla y quedan intentos: comentarios al mismo redactor ------+
@@ -116,16 +116,17 @@ POST /rfp/tickets/{id}/draft -> ticket `generando_borrador`, respuesta 202
 | --- | --- |
 | `response_interface.py` | Lo que llaman la API y los scripts: `claim_for_drafting`, `process_drafting`, `get_draft_handoff`, `ready_for_approval` |
 | `response_graph.py` | El grafo: un ciclo por departamento, los tres evaluadores en paralelo, el límite |
-| `drafting.py` | El redactor de un departamento (instrucciones, entrada desde el traspaso de la parte 1, revisión con comentarios) |
+| `writers/` | Un redactor por departamento, cada uno en su archivo, con sus instrucciones y su nodo en el grafo: `seleccion.py`, `capacitacion.py`, `soporte.py`; `base.py` tiene lo que comparten (cómo se pide al modelo, la revisión con comentarios) |
+| `drafting.py` | Lo que saben un redactor y sus evaluadores (entrada desde el traspaso de la parte 1) y la llamada al redactor del departamento |
 | `evaluation.py` | Los tres evaluadores y el `EvaluationResult` estructurado (`compliance.rule_ids` son las reglas comprobadas; cada violación lleva el id de la regla que rompe) |
-| `guidelines.py` | La sección 5 del briefing como reglas que comprueba un programa (`rules_for` da las mismas reglas al redactor) |
+| `guidelines.py` | La sección 5 del briefing, y los apartados que la sección 2.1 pide a cada departamento, como reglas que comprueba un programa (`rules_for` da las mismas reglas al redactor) |
 | `draft_handoff.py` | El contrato con la parte 3 |
 
 **Los evaluadores.** Corren en paralelo sobre el mismo borrador.
 
 - *Legibilidad* (programa): `score` es el Gunning Fog de la librería (vacío con menos de 100 palabras); longitud de las frases (media de 25 palabras como máximo, ninguna de más de 45), longitud de la sección y las puntuaciones de py-readability-metrics cuando la sección tiene 100 palabras (Gunning Fog como tope: las fórmulas son del inglés, así que deciden las longitudes de frase).
 - *Pertinencia* (programa + modelo): toda cifra del borrador tiene que estar en el análisis de la RFP (o ser una de las reglas de la empresa: 90, 24, 15) y toda cifra que dio el cliente tiene que aparecer; el modelo juzga si la sección responde a lo que la RFP pide al departamento. Se le dice que las reglas de la empresa son obligatorias y que dejar algo pendiente es correcto, para que no pida precios que la RFP nunca dio.
-- *Cumplimiento* (programa, y el modelo solo para encontrar nombres): las reglas de la sección 5. Garantía de 90 días, precio en la moneda de la sede (EUR para España, USD para Miami, y ninguna otra), ningún cierre de menos de 15 días hábiles en una búsqueda, SLA de respuesta de 24 horas en soporte. Solo cuando el texto habla de referencias o de trabajos pasados se pide al modelo que liste los clientes nombrados como referencia; el propio cliente que pide la propuesta no cuenta.
+- *Cumplimiento* (programa, y el modelo solo para encontrar nombres): las reglas de la sección 5. Garantía de 90 días, precio en la moneda de la sede (EUR para España, USD para Miami, y ninguna otra), ningún cierre de menos de 15 días hábiles en una búsqueda, SLA de respuesta de 24 horas en soporte, como compromiso firme (falla una frase que diga que puede ajustarse o que es aproximado). También comprueba el formato de la sección (`formato-seccion`): tienen que estar los apartados que la sección 2.1 da a cada departamento (roles, tiempo de cierre y horas de consultoría; programa, duración y modalidad; agentes y turnos). Solo cuando el texto habla de referencias o de trabajos pasados se pide al modelo que liste los clientes nombrados como referencia; el propio cliente que pide la propuesta no cuenta.
 
 **Iteraciones.** Como máximo 3 redacciones por sección (`MAX_ITERATIONS`). Un fallo que reescribir no arregla (la RFP no dice dónde tiene su sede el cliente, así que no se puede saber la moneda) manda la sección a una persona de inmediato (`stopped_early`). Una sección que agota sus intentos conserva su último borrador y su última evaluación, queda marcada `needs_human_review` y va igualmente en el traspaso. El ticket nunca se descarta, y una sección no arrastra a las demás.
 
@@ -160,18 +161,20 @@ En el backoffice, la página del ticket tiene el botón «Generar el borrador de
 
 ```bash
 cd services/api && uv run pytest tests/test_rfp_response.py        # evaluadores, ciclo y límite, guardado, estados, HTTP
-uv run pytest tests/pipelines/test_rfp_guidelines.py tests/pipelines/test_rfp_response_agents.py   # desde la raíz: reglas de la sección 5, redactor y evaluadores, con sus casos de fallo
+uv run pytest tests/pipelines/test_rfp_guidelines.py tests/pipelines/test_rfp_response_agents.py   # desde la raíz: reglas de la sección 5, redactores y evaluadores, con sus casos de fallo
 npm run test:backoffice                                            # desde la raíz
 ```
 
 Usan un modelo guionizado, así que no gastan peticiones: comprueban el código que rodea al modelo, no la calidad de lo que escribe un modelo real.
 
-**Con el modelo real** (26 peticiones en dos rondas, sobre copias locales de los tickets analizados, nunca sobre Supabase):
+**Con el modelo real** (26 peticiones en dos rondas, sobre copias locales de los tickets analizados, no sobre Supabase):
 
 - Primera ronda (request-1, Vantex): el juez de pertinencia suspendía un borrador por la garantía (que «no pidió el cliente») y por no dar precios que la RFP no tiene. Se cambiaron sus instrucciones (las reglas de la empresa son obligatorias; dejar algo pendiente es correcto) y solo su «no» suspende una sección. Después, las dos secciones pasaron a la primera redacción.
 - Segunda ronda: request-1 (EUR) pasó las dos secciones a la primera. En request-2 (soporte, USD) el redactor añadió a la garantía condiciones que nadie dio («cancelar sin coste adicional») y ningún evaluador lo vio, así que pasó a ser una regla de cumplimiento y una instrucción del redactor. Al repetirla, el primer borrador falló (no decía la moneda), el redactor recibió el feedback y el segundo pasó. Quitando a propósito la sede de la entrada, la sección fue a `needs_human_review` de inmediato.
 
 La regla nueva sobre condiciones inventadas está cubierta por pruebas con las frases que escribió el modelo; en la última prueba el redactor no las repitió, así que la regla no se ha disparado todavía con un borrador real.
+
+Después se generó un borrador desde el backoffice contra Supabase (request-2): pasó a la primera, pero decía que el SLA de 24 horas «puede ajustarse» y ningún evaluador lo vio. De ahí salió la regla del SLA negociable. Los redactores separados y las dos comprobaciones nuevas (SLA y formato) son posteriores a todas estas pruebas: las comprobaciones se probaron con los borradores que había escrito el modelo real (los buenos siguen pasando); las instrucciones nuevas de los redactores no se han ejecutado con un modelo real.
 
 ### Preguntas de diseño de la parte 2
 
@@ -191,4 +194,5 @@ La regla nueva sobre condiciones inventadas está cubierta por pruebas con las f
 - La comprobación de referencias por el modelo solo corre cuando el texto menciona referencias o trabajos pasados; un nombre escrito de otra forma no se ve.
 - Las puntuaciones de legibilidad de una sección de menos de 100 palabras no existen (la librería pide 100): deciden las longitudes de frase.
 - Lo que juzga un modelo puede ser erróneo, por eso lo que se puede comprobar con código se comprueba con código.
+- La comprobación de formato busca las palabras de cada apartado: dice que el apartado está, no que esté bien respondido.
 - Los evaluadores no comprueban cada afirmación: un borrador puede llevar una línea de relleno que aceptan (en una prueba real, un «SLA» del plazo de la shortlist en una sección de selección). Una persona aún tiene que leerlo, que es lo que hace la parte 3.
