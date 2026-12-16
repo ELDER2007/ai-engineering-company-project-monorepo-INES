@@ -139,6 +139,12 @@ def test_a_draft_that_follows_the_guidelines_complies():
     assert result.passed and result.issues == []
 
 
+def test_preferences_are_not_references_so_no_request_is_spent_on_them():
+    model = model_saying({})
+    assert evaluation.evaluate_compliance(model, DRAFT_OK + "\nSe acordará según sus preferencias.", "seleccion", "EUR", None).passed
+    assert model.calls == []
+
+
 def test_a_draft_that_promises_what_the_guidelines_forbid_fails_compliance():
     """Section 5 of the briefing: an executive search never commits to less than 15 business days."""
     result = evaluation.evaluate_compliance(model_saying({}), DRAFT_BROKEN, "seleccion", "EUR", "Vantex Retail Group")
@@ -175,6 +181,28 @@ def test_a_draft_with_a_figure_the_rfp_never_gave_fails_relevance_even_if_the_mo
 
     assert result.passed is False
     assert [issue.rule for issue in result.issues] == ["pertinencia-cifras-inventadas"]
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "Hemos trabajado con clientes del sector retail en proyectos similares.",  # written by the real model
+        "Contamos con amplia experiencia en este sector.",
+        "Nuestra experiencia nos avala.",
+    ],
+)
+def test_experience_nobody_stated_is_never_accepted(claim):
+    model = model_saying({"covers_what_the_rfp_asks": True, "covered": [], "missing_aspects": [], "problems": []})
+
+    result = evaluation.evaluate_relevance(model, DRAFT_OK + "\n" + claim, CONTEXT, "seleccion")
+
+    assert [issue.rule for issue in result.issues] == ["pertinencia-experiencia-inventada"]
+
+
+def test_talking_about_the_experience_of_others_is_not_a_claim():
+    model = model_saying({"covers_what_the_rfp_asks": True, "covered": [], "missing_aspects": [], "problems": []})
+    text = DRAFT_OK + "\nCuidaremos la experiencia de sus clientes. Trabajamos con su equipo. Pediremos experiencia en retail a cada perfil."
+    assert evaluation.evaluate_relevance(model, text, CONTEXT, "seleccion").passed
 
 
 def test_a_draft_that_leaves_out_what_the_client_asked_fails_relevance():

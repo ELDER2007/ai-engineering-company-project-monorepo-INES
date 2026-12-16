@@ -37,12 +37,17 @@ CONTENT = {
 
 # The 24-hour SLA is a commitment: a sentence about it cannot open the door to another time.
 _SLA_SUBJECT = re.compile(r"\bsla\b|respuesta.*\b24\s*(?:horas|h)\b|\b24\s*(?:horas|h)\b.*respuesta")
-_REFERS_BACK = re.compile(r"^\W*(?:(?:este|esta|esto|dicho|dicha)\b|el (?:tiempo|plazo|compromiso|acuerdo)\b)")
+_REFERS_BACK = re.compile(
+    r"^\W*(?:(?:este|esta|esto|dicho|dicha)\b|el (?:tiempo|plazo|compromiso|acuerdo)\b)|\b(?:este|dicho) (?:tiempo|plazo|compromiso|sla|acuerdo)\b"
+)
 _WEAKENED = re.compile(
     r"\bajust\w*|\bflexib\w*|\bnegociab\w*|\borientativ\w*|\baproximad\w*|\bprocura\w*|\bintenta\w*|\btrataremos\b|"
     r"\b(?:puede|pueden|podra|podria) (?:variar|cambiar|modificar\w*|ampliar\w*|extender\w*)|segun (?:sus|las) necesidades|"
     r"\ba convenir\b|\bsujeto a\b|\ben la medida\b"
 )
+
+# Saying that it is NOT adjustable is not weakening it: a word above does not count after one of these, within the same clause.
+_NEGATION = re.compile(r"\b(?:no|ni|nunca|jamas|sin)\b(?:\s+\w+){0,3}\s*$")
 
 # What shows that a text talks money in each currency. "$" is only taken as dollars: the text is in Spanish and never in pesos.
 _CURRENCY_MARKERS = {
@@ -72,11 +77,12 @@ def _sentences(text: str) -> list[str]:
 
 def rules_for(department_id: str, currency: str | None) -> list[str]:
     """The rules that apply to the section of this department, in the words the writer is given."""
-    money = f"Quote every price in {currency}." if currency else "The currency cannot be known: the client's headquarters is missing."
+    money = f"Always say that the price is quoted in {currency}, even while the amount is still to be confirmed." if currency else "The currency cannot be known: the client's headquarters is missing."
     rules = [
         f"State Nexova's standard {GUARANTEE_DAYS}-day satisfaction guarantee (write it as: garantía de satisfacción de {GUARANTEE_DAYS} días).",
         f"{money} Never mention any other currency.",
-        "Never name a current client of Nexova as a reference; if you refer to experience, say for example 'cliente del sector retail'.",
+        "Never name a current client of Nexova as a reference. Do not mention past clients, past projects or experience at all, not even "
+        "anonymously: the data given states none, so any such sentence would be invented.",
     ]
     if department_id == "seleccion":
         rules.append(
@@ -85,8 +91,8 @@ def rules_for(department_id: str, currency: str | None) -> list[str]:
         )
     if department_id == "soporte":
         rules.append(
-            f"Say explicitly the response SLA of {SLA_HOURS} hours (write it as: SLA de respuesta de {SLA_HOURS} horas), as a firm "
-            "commitment: never that it can be adjusted or is approximate."
+            f"Say explicitly the response SLA of {SLA_HOURS} hours (write it as: SLA de respuesta de {SLA_HOURS} horas), plainly: add "
+            "no condition and no comment about it."
         )
     points = "; ".join(name for name, _ in CONTENT[department_id])
     rules.append(f"Deal with every one of these points: {points}. When the RFP gives no data for one, say it is to be confirmed.")
@@ -171,7 +177,7 @@ def _sla_is_weakened(text: str) -> bool:
         about_the_sla = False
         for sentence in _sentences(_plain(line)):
             about_the_sla = bool(_SLA_SUBJECT.search(sentence) or (about_the_sla and _REFERS_BACK.search(sentence)))
-            if about_the_sla and _WEAKENED.search(sentence):
+            if about_the_sla and any(not _NEGATION.search(sentence[: found.start()]) for found in _WEAKENED.finditer(sentence)):
                 return True
     return False
 

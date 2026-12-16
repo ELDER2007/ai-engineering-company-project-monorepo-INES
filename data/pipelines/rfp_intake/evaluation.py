@@ -192,6 +192,16 @@ def _drop_markers(draft: str) -> str:
     return re.sub(r"^\s*\d+[.)]\s+", "", draft, flags=re.MULTILINE)
 
 
+# Claims about the past of Nexova. Part 1 never gives any, so the writer can only have invented it. "Experiencia de cliente" or the
+# years of experience a role asks for are not claims, and do not match.
+_CLAIMED_EXPERIENCE = re.compile(
+    r"\bhemos (?:trabajado|acompa[ñn]ado|ayudado|apoyado|gestionado|colaborado|implementado)\b|"
+    r"\b(?:nuestra (?:\w+ )?(?:experiencia|trayectoria)|(?:contamos|nexova cuenta) con (?:\w+ ){0,4}experiencia)\b|"
+    r"\bproyectos similares\b|\bcasos? de [eé]xito\b|\bclientes como\b",
+    re.IGNORECASE,
+)
+
+
 def evaluate_relevance(model: Model, draft: str, context: dict, department_id: str, iteration: int = 1) -> CriterionResult:
     """``context`` is what part 1 knows: ``metadata``, ``overview``, and the ``workstream`` of this department."""
     stream = context["workstream"]
@@ -207,6 +217,15 @@ def evaluate_relevance(model: Model, draft: str, context: dict, department_id: s
                 rule="pertinencia-cifras-inventadas",
                 problem=f"La sección cita cifras que no están en la RFP ni en el análisis: {', '.join(invented)}.",
                 fix="Quita esas cifras. Si falta un dato, escribe que está por confirmar con el cliente o con el responsable del departamento.",
+            )
+        )
+    claim = _CLAIMED_EXPERIENCE.search(draft)
+    if claim and claim.group(0).casefold() not in _flat(context).casefold():
+        issues.append(
+            Issue(
+                rule="pertinencia-experiencia-inventada",
+                problem=f"La sección afirma experiencia o clientes anteriores de Nexova («{claim.group(0)}») que no constan en los datos.",
+                fix="Borra esa frase. No menciones experiencia, proyectos ni clientes anteriores.",
             )
         )
     missing = [f"{figure['what']}: {figure['value']}" for figure in aspects.get("figures", []) if numbers(figure["value"]) and not numbers(figure["value"]) <= numbers(_drop_markers(draft))]
@@ -273,7 +292,7 @@ class _References(_Answer):
 
 
 # Words that show the draft talks about other clients or past work; without any of them there is nothing to name.
-_REFERENCE_WORDS = re.compile(r"referenc|caso de [eé]xito|casos de [eé]xito|hemos trabajado|hemos acompa|clientes como|trabajamos con|experiencia (?:con|en)|hemos (?:ayudado|apoyado)", re.IGNORECASE)
+_REFERENCE_WORDS = re.compile(r"\breferenc|caso de [eé]xito|casos de [eé]xito|hemos trabajado|hemos acompa|clientes como|trabajamos con|experiencia (?:con|en)|hemos (?:ayudado|apoyado)", re.IGNORECASE)
 
 
 def evaluate_compliance(model: Model, draft: str, department_id: str, currency: str | None, client_name: str | None, iteration: int = 1) -> CriterionResult:
@@ -295,7 +314,7 @@ def evaluate_compliance(model: Model, draft: str, department_id: str, currency: 
             Issue(
                 rule="sin-clientes-sin-anonimizar",
                 problem=f"La sección cita a «{name}» como referencia sin anonimizar.",
-                fix="Sustituye el nombre por una descripción anónima, por ejemplo «cliente del sector retail».",
+                fix="Quita esa referencia: no se citan clientes por su nombre, y los datos no dan ninguna experiencia que contar ni como «cliente del sector retail».",
             )
         )
     details = {"rules_checked": guidelines.rules_for(department_id, currency), "currency": currency, "reference_check_by_model": asked_the_model}

@@ -30,7 +30,7 @@ What it does
 Why it is built this way
 - What a program can check is checked by a program (the guarantee, the currency
   of the office, the 15 business days, the 24 hour SLA stated as firm, the
-  points of each section, invented figures); the model only judges relevance
+  points of each section, invented figures and experience); the model only judges relevance
   and lists the names used as references
 - Each evaluator only adds its own result to a list and a single node joins
   them, so parallel evaluators never write over each other
@@ -45,32 +45,33 @@ Dependencies
 - None new
 
 Verification
-- New tests: 46 in the API, 46 in tests/pipelines (rules, writers and
+- New tests: 46 in the API, 55 in tests/pipelines (rules, writers and
   evaluators, with compliance failures anchored to briefing rules) and 8 in the
   backoffice
 - API tests: 1515 passed, 7 expected failures. The 7 slow Prefect test files,
   untouched by this change, were not run again
 - The 46 API tests of this part also pass on a local PostgreSQL 16
-- tests/pipelines with the root environment: 315 passed, 1 skipped
+- tests/pipelines with the root environment: 324 passed, 1 skipped
 - Backoffice: 997 Jest tests, type check and production build pass
 - In a real browser, with a local PostgreSQL and a fake model: both statuses of
   the end of the flow, the drafts and their evaluations
-- With the real model (26 requests, on local copies of the tickets): both
-  departments of request 1 passed; in request 2 a first draft failed for not
-  saying the currency, was rewritten with the feedback and passed
+- With the real model (41 requests, on local copies of the tickets): drafts
+  passed and failed, and failed ones were rewritten with the feedback
+- The runs with the separate writers found invented experience that no
+  evaluator saw and a denial read as a weak SLA; both are fixed and tested
 - One draft generated from the backoffice against Supabase (request 2): it
   passed, and it showed that a negotiable SLA was not caught; it is now a rule
 
 Known limits
-- The separate writers and the checks of the SLA wording and the section points
-  were added after the runs with the real model. The checks were tried on the
-  drafts it had written; the new instructions of the writers were not run on it
+- With the final instructions the support and training writers were run once
+  each and judged only by the program checks; the selection writer was not run
+  again after the last change of the currency rule
+- The checks look for usual wordings: invented experience or a weak SLA said in
+  other words could pass
+- A draft can turn the client's deadline into a promise: a person has to
+  confirm it
 - The format check looks for the words of each point, not for a good answer
-- The evaluators do not check every claim: in a real run a filler line passed.
-  In another the writer added conditions to the guarantee that nothing caught;
-  it is now a rule, tested with those sentences, that has not fired on a real
-  draft since
-- The correction through feedback was seen once with the real model
+- The evaluators do not check every claim: in a real run a filler line passed
 - A model judges relevance and can be wrong
 - Readability formulas are English ones and give no score under 100 words
 - No knowledge base (it is optional and lives in a branch not merged yet)

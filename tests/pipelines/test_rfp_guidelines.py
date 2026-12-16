@@ -158,6 +158,7 @@ def test_a_section_without_one_of_its_points_does_not_comply(text, department, c
         "El SLA de respuesta de 24 horas es orientativo.",
         "Respuesta en 24 horas, aproximadamente.",
         "SLA de respuesta de 24 horas. El plazo está sujeto a disponibilidad.",
+        "SLA de respuesta de 24 horas. Si no le encaja, este plazo puede ajustarse.",  # the "no" is about something else
     ],
 )
 def test_the_24_hour_sla_cannot_be_presented_as_negotiable(sentence):
@@ -171,6 +172,9 @@ def test_the_24_hour_sla_cannot_be_presented_as_negotiable(sentence):
         "SLA de respuesta de 24 horas. Este compromiso aplica a todos los tickets recibidos.",  # real model
         "SLA de respuesta de 24 horas. El SLA aplicará a los canales de soporte que se acuerden.",  # real model
         "SLA de respuesta de 24 horas. La distribución de turnos se ajustará a la carga esperada.",  # about the shifts
+        "SLA de respuesta de 24 horas como compromiso firme. No es ajustable ni aproximado.",  # real model
+        "SLA de respuesta de 24 horas. Este compromiso no es negociable.",
+        "SLA de respuesta de 24 horas. Este plazo no se puede ajustar.",
     ],
 )
 def test_a_firm_sla_complies(sentence):

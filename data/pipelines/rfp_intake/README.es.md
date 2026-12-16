@@ -125,7 +125,7 @@ POST /rfp/tickets/{id}/draft -> ticket `generando_borrador`, respuesta 202
 **Los evaluadores.** Corren en paralelo sobre el mismo borrador.
 
 - *Legibilidad* (programa): `score` es el Gunning Fog de la librería (vacío con menos de 100 palabras); longitud de las frases (media de 25 palabras como máximo, ninguna de más de 45), longitud de la sección y las puntuaciones de py-readability-metrics cuando la sección tiene 100 palabras (Gunning Fog como tope: las fórmulas son del inglés, así que deciden las longitudes de frase).
-- *Pertinencia* (programa + modelo): toda cifra del borrador tiene que estar en el análisis de la RFP (o ser una de las reglas de la empresa: 90, 24, 15) y toda cifra que dio el cliente tiene que aparecer; el modelo juzga si la sección responde a lo que la RFP pide al departamento. Se le dice que las reglas de la empresa son obligatorias y que dejar algo pendiente es correcto, para que no pida precios que la RFP nunca dio.
+- *Pertinencia* (programa + modelo): toda cifra del borrador tiene que estar en el análisis de la RFP (o ser una de las reglas de la empresa: 90, 24, 15) y toda cifra que dio el cliente tiene que aparecer; una afirmación de experiencia o de clientes anteriores de Nexova también suspende, porque la parte 1 nunca da ninguna; el modelo juzga si la sección responde a lo que la RFP pide al departamento. Se le dice que las reglas de la empresa son obligatorias y que dejar algo pendiente es correcto, para que no pida precios que la RFP nunca dio.
 - *Cumplimiento* (programa, y el modelo solo para encontrar nombres): las reglas de la sección 5. Garantía de 90 días, precio en la moneda de la sede (EUR para España, USD para Miami, y ninguna otra), ningún cierre de menos de 15 días hábiles en una búsqueda, SLA de respuesta de 24 horas en soporte, como compromiso firme (falla una frase que diga que puede ajustarse o que es aproximado). También comprueba el formato de la sección (`formato-seccion`): tienen que estar los apartados que la sección 2.1 da a cada departamento (roles, tiempo de cierre y horas de consultoría; programa, duración y modalidad; agentes y turnos). Solo cuando el texto habla de referencias o de trabajos pasados se pide al modelo que liste los clientes nombrados como referencia; el propio cliente que pide la propuesta no cuenta.
 
 **Iteraciones.** Como máximo 3 redacciones por sección (`MAX_ITERATIONS`). Un fallo que reescribir no arregla (la RFP no dice dónde tiene su sede el cliente, así que no se puede saber la moneda) manda la sección a una persona de inmediato (`stopped_early`). Una sección que agota sus intentos conserva su último borrador y su última evaluación, queda marcada `needs_human_review` y va igualmente en el traspaso. El ticket nunca se descarta, y una sección no arrastra a las demás.
@@ -174,7 +174,14 @@ Usan un modelo guionizado, así que no gastan peticiones: comprueban el código 
 
 La regla nueva sobre condiciones inventadas está cubierta por pruebas con las frases que escribió el modelo; en la última prueba el redactor no las repitió, así que la regla no se ha disparado todavía con un borrador real.
 
-Después se generó un borrador desde el backoffice contra Supabase (request-2): pasó a la primera, pero decía que el SLA de 24 horas «puede ajustarse» y ningún evaluador lo vio. De ahí salió la regla del SLA negociable. Los redactores separados y las dos comprobaciones nuevas (SLA y formato) son posteriores a todas estas pruebas: las comprobaciones se probaron con los borradores que había escrito el modelo real (los buenos siguen pasando); las instrucciones nuevas de los redactores no se han ejecutado con un modelo real.
+Después se generó un borrador desde el backoffice contra Supabase (request-2): pasó a la primera, pero decía que el SLA de 24 horas «puede ajustarse» y ningún evaluador lo vio. De ahí salieron la regla del SLA negociable, los redactores separados y la comprobación de formato.
+
+**Los redactores separados con el modelo real** (15 peticiones más, copias locales):
+
+- request-2 (soporte): el primer borrador se dejó la fecha límite del cliente; con los comentarios, el segundo pasó. Decía que el SLA «no es ajustable», repitiendo sus instrucciones, así que se corrigieron la instrucción y la regla (una negación ya no cuenta como debilitarlo).
+- La misma solicitud otra vez: el redactor se inventó «hemos trabajado con clientes del sector retail en proyectos similares» y ningún evaluador lo vio, en parte porque la regla de empresa que recibía el redactor llevaba ese mismo ejemplo. Se quitó el ejemplo y ahora un programa rechaza las afirmaciones de experiencia (`pertinencia-experiencia-inventada`).
+- request-1: selección pasó a la primera; capacitación falló por no decir la moneda, así que la regla pide decirla aunque el importe esté pendiente.
+- Con las instrucciones finales, los redactores de soporte y capacitación se ejecutaron una vez cada uno: los dos pasaron las comprobaciones de programa (el juez de pertinencia no se ejecutó sobre esos dos borradores). El de selección no se ha vuelto a ejecutar tras el último cambio de redacción sobre la moneda.
 
 ### Preguntas de diseño de la parte 2
 
@@ -194,5 +201,6 @@ Después se generó un borrador desde el backoffice contra Supabase (request-2):
 - La comprobación de referencias por el modelo solo corre cuando el texto menciona referencias o trabajos pasados; un nombre escrito de otra forma no se ve.
 - Las puntuaciones de legibilidad de una sección de menos de 100 palabras no existen (la librería pide 100): deciden las longitudes de frase.
 - Lo que juzga un modelo puede ser erróneo, por eso lo que se puede comprobar con código se comprueba con código.
+- Un programa busca las formas habituales de experiencia inventada; con otras palabras podría colarse. Un borrador también puede convertir el plazo del cliente en una promesa («el servicio estará operativo antes del 23 de agosto»): una persona tiene que confirmarlo.
 - La comprobación de formato busca las palabras de cada apartado: dice que el apartado está, no que esté bien respondido.
 - Los evaluadores no comprueban cada afirmación: un borrador puede llevar una línea de relleno que aceptan (en una prueba real, un «SLA» del plazo de la shortlist en una sección de selección). Una persona aún tiene que leerlo, que es lo que hace la parte 3.

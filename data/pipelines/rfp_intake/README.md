@@ -125,7 +125,7 @@ POST /rfp/tickets/{id}/draft -> ticket `generando_borrador`, answer 202
 **The evaluators.** They run in parallel over the same draft.
 
 - *Readability* (program): `score` is the Gunning Fog of the library (empty under 100 words); sentence length (average 25 words at most, none over 45), length of the section, and the scores of py-readability-metrics when the section has 100 words (Gunning Fog as a backstop: the formulas are English ones, so the sentence lengths decide).
-- *Relevance* (program + model): every figure of the draft has to be in the analysis of the RFP (or be one of the company rules: 90, 24, 15) and every figure the client gave has to appear; the model judges whether the section answers what the RFP asks of the department. It is told that the company rules are mandatory and that leaving something pending is correct, so it does not ask for prices the RFP never gave.
+- *Relevance* (program + model): every figure of the draft has to be in the analysis of the RFP (or be one of the company rules: 90, 24, 15) and every figure the client gave has to appear; a claim of past experience or clients of Nexova fails too, since part 1 never states any; the model judges whether the section answers what the RFP asks of the department. It is told that the company rules are mandatory and that leaving something pending is correct, so it does not ask for prices the RFP never gave.
 - *Compliance* (program, plus the model only to find names): the rules of section 5. Guarantee of 90 days, price in the currency of the headquarters (EUR for España, USD for Miami, and no other), no closing time under 15 business days in a search, the 24-hour response SLA in support, stated as a firm commitment (a sentence saying it can be adjusted or is approximate fails). It also checks the format of the section (`formato-seccion`): the points section 2.1 gives each department have to be there (roles, time to close and consulting hours; programme, duration and modality; agents and shifts). The model is asked, only when the text talks about references or past work, to list the clients named as a reference; the prospect itself does not count.
 
 **Iterations.** At most 3 writings per section (`MAX_ITERATIONS`). A failure that a rewrite cannot fix (the RFP does not say where the client is based, so the currency cannot be known) sends the section to a person at once (`stopped_early`). A section that uses up its tries keeps its last draft and its last evaluation, is marked `needs_human_review` and is in the handoff all the same. The ticket is never discarded, and one section does not drag the others.
@@ -174,7 +174,14 @@ They use a scripted model, so no request is spent: they check the code around th
 
 The new rule about invented conditions is covered by tests with the sentences the model wrote; in the last run the writer did not repeat them, so the rule itself has not fired with a real draft.
 
-Later, one draft was generated from the backoffice against Supabase (request-2): it passed at the first writing, but said the 24-hour SLA "can be adjusted" and no evaluator saw it. That led to the rule about a negotiable SLA. The separate writers and the two new checks (SLA and format) came after all these runs: the checks were tried on the drafts the real model had written (the good ones still pass), the new instructions of the writers have not been run with a real model.
+Later, one draft was generated from the backoffice against Supabase (request-2): it passed at the first writing, but said the 24-hour SLA "can be adjusted" and no evaluator saw it. That led to the rule about a negotiable SLA, to the separate writers and to the format check.
+
+**The separate writers with the real model** (15 more requests, local copies):
+
+- request-2 (support): the first draft left out the client's deadline; with the feedback the second one passed. It said the SLA was "not adjustable", echoing its instructions, so the instruction and the rule were corrected (a denial no longer counts as weakening).
+- The same request again: the writer invented "we have worked with clients of the retail sector on similar projects" and no evaluator saw it, partly because the company rule given to the writer had that very example. The example was removed and a program check now rejects claims of past experience (`pertinencia-experiencia-inventada`).
+- request-1: selection passed at the first writing; training failed for not saying the currency, so the rule now asks to say it even with the amount pending.
+- With the final instructions, the support and training writers were run once each: both passed the program checks (the relevance judge was not run on those two drafts). The selection writer was not run again after the last wording change about the currency.
 
 ### Design questions of part 2
 
@@ -194,5 +201,6 @@ Later, one draft was generated from the backoffice against Supabase (request-2):
 - The reference check by the model only runs when the text mentions references or past work; a name written in another way is not seen.
 - The readability scores of a section with fewer than 100 words are not available (the library needs 100): the sentence lengths decide.
 - The evaluators are in Spanish for the user and in English for the model; what a model judges can be wrong, which is why the facts that can be checked by code are checked by code.
+- A program looks for the usual wordings of invented experience; another wording could get through. A draft can also turn the client's deadline into a promise ("the service will be running before 23 August"): a person has to confirm it.
 - The format check looks for the words of each point: it says the point is there, not that it is well answered.
 - The evaluators do not check every claim: a draft can carry a filler line they accept (in one real run, an "SLA" of the shortlist in a selection section). A person still has to read it, which is what part 3 does.
