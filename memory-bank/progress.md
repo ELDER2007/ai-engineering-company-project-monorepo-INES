@@ -39,6 +39,7 @@ Enunciado: [`Nexova-RAG.md`](../Nexova-RAG.md). La rama parte de `main`.
 - [x] Revisión final punto por punto contra el enunciado y `Nexova-RAG.md` (2026-12-03): 391 pruebas RAG, endpoint y arranque, programador, prueba del CI, 1017 Jest, tipos y ruff, todo correcto.
 - [x] Ensayo desde una descarga limpia de la rama (2026-12-03): instrucciones seguidas paso a paso (pruebas, `setup()`, Recall@3, API, compilación de la página). Corregido: al pasar el límite de 40 peticiones por minuto, `setup()`, la evaluación y la pregunta por terminal esperan y reintentan. 391 pruebas RAG.
 - [x] Imagen Docker construida y probada (2026-12-03, proyecto aparte, desde una descarga limpia): la API arranca, se indexan 13 fragmentos, inicio de sesión y dos preguntas respondidas con los modelos reales; el worker carga. Para el primer usuario hay que rellenar `AUTH_INITIAL_EMAIL` / `AUTH_INITIAL_PASSWORD`.
+- [x] Sugerencia de la revisión (2026-12-17): documentados los umbrales de similitud elegidos (valores, cómo se aplican, cómo se midieron, por qué 0.20 y límites) en `docs/rag/rag-design.es.md` y `.md`, sección 5. Solo documentación; `test_rag_design_doc.py` y `test_rag.py`, 92 pruebas, correctas.
 - [ ] Aprobación del tech lead y fusión (no fusionar antes).
 
 ## Evaluación formal del modelo de ventas (2026-11-27, rama `feature/regression-model-eval`)

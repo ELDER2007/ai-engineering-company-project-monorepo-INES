@@ -208,11 +208,35 @@ Los dos usan el mismo `EMBEDDING_MODEL_ID`, así que comparten espacio vectorial
 | Distancia en Qdrant | **Coseno** (puntuación entre -1 y 1; más alta, más parecido). Compara la dirección de los vectores, no su longitud. Qdrant los normaliza al guardarlos; el código no los normaliza |
 | Colección | `nexova_knowledge` |
 
-### Umbral `min_score` y cómo se afinó
+### Umbrales de similitud elegidos (y cómo se afinó)
 
-**`MIN_SCORE = 0.20`.** La variable `RAG_MIN_SCORE` permite cambiarlo sin tocar el código. `retrieve()` conserva el resultado que está **justo** en el umbral. **El valor vale para este modelo de embeddings:** con otro hay que medirlo de nuevo.
+Qdrant da a cada fragmento una **puntuación de similitud** con la pregunta (coseno: cuanto más alta, más se parece). El **umbral** es la puntuación mínima que necesita un fragmento para llegar al modelo que redacta la respuesta.
 
-Cómo se eligió (2026-12-02), con la mejor puntuación de cada pregunta:
+#### Qué umbrales se usan
+
+| Para qué | Umbral | Por qué | Dónde está en el código |
+| --- | --- | --- | --- |
+| Responder preguntas (API, página y terminal) | **0.20** | Deja fuera lo que no tiene relación y deja pasar las preguntas de venta, incluso las cortas | `MIN_SCORE = 0.20` en [`data/pipelines/rag.py`](../../data/pipelines/rag.py) |
+| Medir el Recall@3 | **Ninguno** (-1.0, la similitud más baja posible) | El Recall@3 mide si la búsqueda **ordena** bien; un umbral mezclaría dos cosas. Aparte se informa de cuántos fragmentos correctos superan el 0.20 | `NO_THRESHOLD = -1.0` en [`data/pipelines/rag_eval.py`](../../data/pipelines/rag_eval.py) |
+| Probar otro valor | El que se ponga en `RAG_MIN_SCORE` | Permite experimentar sin tocar el código. Si está vacía, vale 0.20 | `min_score_setting()` en [`data/pipelines/rag.py`](../../data/pipelines/rag.py) |
+
+#### Cómo se aplica
+
+1. `retrieve()` pide a Qdrant los 5 fragmentos más parecidos a la pregunta.
+2. Mira **cada uno por separado**: con 0.20 o más se queda (también con 0.20 justo) y por debajo se descarta.
+3. Si no se queda ninguno, el modelo recibe la orden de contestar que no hay información suficiente.
+
+Tres casos reales, con las tres mejores puntuaciones de cada uno:
+
+| Pregunta | Puntuaciones | Qué pasa con 0.20 |
+| --- | --- | --- |
+| "precio formación" | 0.538, 0.295, 0.290 | Pasan los tres |
+| "¿Tenéis oficina en Buenos Aires?" | 0.212, 0.210, 0.197 | Pasan dos y se descarta el tercero |
+| "¿Cuál es la capital de Australia?" | 0.116, 0.101, 0.083 | No pasa ninguno: "no hay información" |
+
+#### Cómo se afinó
+
+El 2026-12-02 se midieron 30 preguntas con el modelo de embeddings real, divididas en cuatro grupos, y se anotó la mejor puntuación de cada pregunta:
 
 | Grupo de preguntas | Cuántas | Puntuación |
 | --- | ---: | --- |
@@ -221,9 +245,29 @@ Cómo se eligió (2026-12-02), con la mejor puntuación de cada pregunta:
 | Cercanas al negocio **sin respuesta** en los documentos ("¿Cuántos empleados tiene Nexova?") | 6 | de 0.212 a 0.561 |
 | Sin ninguna relación ("¿Cuál es la capital de Australia?") | 6 | de 0.063 a 0.129 |
 
-0.20 queda a mitad de camino entre lo que no tiene relación (0.129) y la pregunta de venta más floja (0.285). Con él, los 12 fragmentos correctos pasan y las preguntas sin relación se quedan sin contexto.
+Hay un hueco entre la mejor pregunta sin relación (0.129) y la pregunta de venta más floja (0.285). Se eligió 0.20, aproximadamente la mitad de ese hueco, para tener margen por los dos lados.
 
-**Lo que un umbral no puede hacer:** las preguntas cercanas sin respuesta se mezclan con las buenas (una llega a 0.561). Ahí es el modelo quien tiene que decir que no hay información. La muestra es pequeña (30 preguntas): conviene revisar el valor con preguntas reales del equipo.
+#### Por qué 0.20 y no otro
+
+Cuántas preguntas de cada grupo conservarían al menos un fragmento con otros umbrales, calculado con esas mismas puntuaciones:
+
+| Umbral | De prueba (deberían pasar) | De venta cortas (deberían pasar) | Cercanas sin respuesta | Sin relación (no deberían pasar) |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.12 | 12 de 12 | 6 de 6 | 6 de 6 | 2 de 6 |
+| **0.20** | **12 de 12** | **6 de 6** | **6 de 6** | **0 de 6** |
+| 0.25 | 12 de 12 | 6 de 6 | 4 de 6 | 0 de 6 |
+| 0.30 | 12 de 12 | 5 de 6 | 2 de 6 | 0 de 6 |
+| 0.40 | 11 de 12 | 2 de 6 | 1 de 6 | 0 de 6 |
+
+- **Más bajo** (0.12) empieza a dar contexto a preguntas que no tienen nada que ver.
+- **Más alto** (0.30) deja sin respuesta a "Es muy caro" (0.285), que es justo la objeción que un vendedor necesita contestar. Con 0.40 se pierde además una de las preguntas de prueba.
+- **0.25** también serviría con esta muestra, pero dejaría a "Es muy caro" con muy poco margen (0.035). Se prefiere el margen: es peor quedarse sin responder una pregunta de venta que pasarle al modelo un fragmento de más.
+
+#### Límites
+
+- **Un umbral no detecta las preguntas cercanas sin respuesta:** "¿Cuántos empleados tiene Nexova?" llega a 0.561, más que muchas preguntas buenas. Ahí es el modelo quien tiene que decir que no hay información.
+- **El valor vale para este modelo de embeddings.** Con otro cambian las puntuaciones y hay que medirlo de nuevo.
+- **La muestra es pequeña** (30 preguntas): conviene revisar el valor con preguntas reales del equipo de ventas.
 
 ### Preprocesado del texto antes de embeber
 
