@@ -53,7 +53,7 @@ function Ticket({ ticket, reload }: { ticket: TicketDetail; reload: () => Promis
       {isRunning(ticket) && <LoadingState label="Analizando el documento. Puede tardar unos minutos." className="mt-6" />}
       {ticket.error && (
         <>
-          <ErrorBanner message={`El análisis no pudo terminar (${ticket.error}).`} className="mt-6" />
+          <ErrorBanner message={`El análisis ha fallado: ${ticket.error}. Puedes volver a intentarlo.`} className="mt-6" />
           <Retry ticketId={ticket.ticket_id} label="Volver a analizar" reload={reload} />
         </>
       )}

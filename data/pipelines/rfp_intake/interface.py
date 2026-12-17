@@ -132,10 +132,11 @@ def process_ticket(engine, ticket_id: str, model: Model | None = None) -> str | 
         _delete_results(session, ticket_id)
         session.commit()
 
-    # Imported here: LangGraph and the readability library are only needed to analyse, not to serve the API.
-    from data.pipelines.rfp_intake.graph import build_graph
-
     try:
+        # Imported here: LangGraph and the readability library are only needed to analyse, not to serve the API. Inside the
+        # try: if they cannot be loaded the ticket has to say that it failed, or it would show "analizando" for ever.
+        from data.pipelines.rfp_intake.graph import build_graph
+
         state = build_graph(model or llm.complete).invoke({"pdf_path": str(pdf_path), "confirmed_rfp": confirmed_rfp})
     except ConversionError:
         return _fail(engine, ticket_id, "no se pudo leer el PDF: puede estar dañado, protegido o contener solo imágenes")

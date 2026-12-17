@@ -128,7 +128,7 @@ describe("RfpTicketsPage", () => {
   });
 
   describe("edge cases", () => {
-    it("does not keep asking for a ticket whose analysis failed", async () => {
+    it("shows a ticket whose analysis failed as failed, and does not keep asking for it", async () => {
       jest.useFakeTimers();
       mockList.mockResolvedValue([{ ...SUMMARY, error: "the model API answered HTTP 500" }]);
       render(<RfpTicketsPage />);
@@ -136,7 +136,8 @@ describe("RfpTicketsPage", () => {
 
       await tick();
 
-      expect(screen.getByText("Análisis interrumpido")).toBeInTheDocument();
+      expect(screen.getByText("Fallido")).toBeInTheDocument();
+      expect(screen.queryByText("Analizando")).not.toBeInTheDocument();
       expect(mockList).toHaveBeenCalledTimes(1);
     });
 
@@ -236,6 +237,25 @@ describe("RfpTicketDetailPage", () => {
   });
 
   describe("failure modes", () => {
+    it("changes from analysing to failed when the analysis fails while the page is open", async () => {
+      jest.useFakeTimers();
+      const running = { ...SUMMARY, metadata: null, sections: [], handoff: null };
+      mockGet.mockResolvedValueOnce(running).mockResolvedValue({ ...running, error: "falló el modelo de IA" });
+      render(<RfpTicketDetailPage />);
+      await act(async () => {});
+      expect(screen.getByText("Analizando")).toBeInTheDocument();
+
+      await tick();
+
+      expect(screen.getByText("Fallido")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent("El análisis ha fallado: falló el modelo de IA.");
+      expect(screen.queryByText("Analizando")).not.toBeInTheDocument();
+      expect(screen.queryByText(/Analizando el documento/)).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Volver a analizar" })).toBeInTheDocument();
+      await tick();
+      expect(mockGet).toHaveBeenCalledTimes(2);
+    });
+
     it("offers to analyse a failed ticket again and says why it could not", async () => {
       mockGet.mockResolvedValue({ ...SUMMARY, error: "falló el modelo de IA", metadata: null, sections: [], handoff: null });
       mockRetry.mockRejectedValue(new ApiError("Only a failed or discarded ticket can be analysed again.", 409));

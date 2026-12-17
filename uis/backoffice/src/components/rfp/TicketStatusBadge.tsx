@@ -4,7 +4,7 @@ const STYLES = {
   analizando: { label: "Analizando", className: "bg-cyan-400/10 text-cyan-300" },
   descartado: { label: "Descartado", className: "bg-slate-700 text-slate-200" },
   analisis_completo: { label: "Análisis completo", className: "bg-emerald-400/10 text-emerald-300" },
-  failed: { label: "Análisis interrumpido", className: "bg-rose-500/10 text-rose-300" },
+  failed: { label: "Fallido", className: "bg-rose-500/10 text-rose-300" },
 };
 
 export default function TicketStatusBadge({ ticket }: { ticket: Pick<TicketSummary, "status" | "error"> }) {
