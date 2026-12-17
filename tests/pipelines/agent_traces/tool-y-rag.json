@@ -1,8 +1,8 @@
 {
   "case": "tool-y-rag",
-  "fingerprint": "f173850b06065624",
-  "run_id": "e35c688a0a3d4ff6b87f28040234f258",
-  "started_at": "2026-12-05T18:34:26.795525+00:00",
+  "fingerprint": "356d2791abcb7fac",
+  "run_id": "b6c5f1e8162946d88b6a2cb8960478c4",
+  "started_at": "2026-12-07T02:10:21.695590+00:00",
   "resumed_at": [],
   "question": "¿Cómo va el ticket NXV-000054 y qué pasa si la terna no me convence?",
   "steps": [
@@ -18,7 +18,7 @@
     {
       "order": 2,
       "node": "choose_sources",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "produced": {
         "sources": [
           "tickets",
@@ -41,7 +41,7 @@
     {
       "order": 3,
       "node": "lookup_tickets",
-      "seconds": 0.249,
+      "seconds": 0.233,
       "produced": {
         "tickets": {
           "outcome": "found",
@@ -66,7 +66,7 @@
     {
       "order": 4,
       "node": "retrieve",
-      "seconds": 1.368,
+      "seconds": 1.386,
       "produced": {
         "context": [
           {
@@ -106,9 +106,9 @@
     {
       "order": 5,
       "node": "generate_answer",
-      "seconds": 1.216,
+      "seconds": 8.43,
       "produced": {
-        "answer": "Entiendo tu inquietud. Si la terna inicial no te convence, te cubrimos: hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a buscar.\n\nFuente: objection-handling, sección \"¿Qué pasa si no estoy conforme con la terna presentada?\""
+        "answer": "Si la terna inicial no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a presentar opciones.\n\nFuente: objection-handling, sección ¿Qué pasa si no estoy conforme con la terna presentada?"
       },
       "error": null
     },
@@ -117,13 +117,13 @@
       "node": "compose_answer",
       "seconds": 0.003,
       "produced": {
-        "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset\n\nEntiendo tu inquietud. Si la terna inicial no te convence, te cubrimos: hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a buscar.\n\nFuente: objection-handling, sección \"¿Qué pasa si no estoy conforme con la terna presentada?\""
+        "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset\n\nSi la terna inicial no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a presentar opciones.\n\nFuente: objection-handling, sección ¿Qué pasa si no estoy conforme con la terna presentada?"
       },
       "error": null
     }
   ],
   "status": "answered",
-  "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset\n\nEntiendo tu inquietud. Si la terna inicial no te convence, te cubrimos: hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a buscar.\n\nFuente: objection-handling, sección \"¿Qué pasa si no estoy conforme con la terna presentada?\"",
+  "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset\n\nSi la terna inicial no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a presentar opciones.\n\nFuente: objection-handling, sección ¿Qué pasa si no estoy conforme con la terna presentada?",
   "error": null,
   "settings": {
     "min_score": 0.2,

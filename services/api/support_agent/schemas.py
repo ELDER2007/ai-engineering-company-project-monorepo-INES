@@ -22,3 +22,21 @@ class AgentAnswer(BaseModel):
 
     answer: str
     run_id: str
+
+
+class GuardrailCount(BaseModel):
+    """How many times one guardrail did one thing: never the text of a message, an answer or a document."""
+
+    guardrail: str
+    code: str
+    kind: str
+    action: str
+    count: int
+
+
+class GuardrailSummary(BaseModel):
+    """``GET /agent/guardrails/summary``: totals by kind of failure (security, content, structural) and by guardrail."""
+
+    total: int
+    by_kind: dict[str, int]
+    guardrails: list[GuardrailCount]

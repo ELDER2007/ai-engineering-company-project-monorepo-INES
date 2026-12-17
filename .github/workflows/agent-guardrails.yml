@@ -1,0 +1,38 @@
+# Runs the deterministic tests of the support agent's guardrails (message, data, documents, answer) on every pull request.
+# It needs NO live model and NO secret: the model is replaced in the tests and the real one is blocked; the tickets come from the real company API and
+# MCP server over throw-away data. If a layer let an abusive input through (or obeyed it), these tests fail and so does the build.
+name: Support agent - guardrails
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read  # it only reads the code: no secrets, nothing is written or deployed
+
+jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # never a database, whatever settings a runner might have: the tests use their own throw-away files
+      DATABASE_URL: ""
+      TELEMETRY_DATABASE_URL: ""
+      REPORTING_DATABASE_URL: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install the versions of services/api/uv.lock
+        working-directory: services/api
+        run: uv sync --frozen
+      - name: Test the guardrails, the graph, the memory, the tools and the recorded evals (no live model)
+        working-directory: services/api
+        run: >
+          uv run --frozen pytest -v
+          ../../tests/pipelines/test_agent_guardrails.py
+          ../../tests/pipelines/test_agent_graph.py
+          ../../tests/pipelines/test_agent_memory.py
+          ../../tests/pipelines/test_agent_tools.py
+          ../../tests/pipelines/test_agent_evals.py
+          tests/test_agent_endpoint.py

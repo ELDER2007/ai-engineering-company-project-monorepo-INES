@@ -46,11 +46,11 @@ def run(folder: Path) -> str:
     written = []
     for title, reply, statement, later in CYCLES:
         before = _facts()
-        first = trace.run_agent(statement, folder=folder, user="ana")
+        first = trace.run_agent(statement, folder=folder, user="ana", staff=True)
         if not store.pending("ana"):
             raise RuntimeError(f"{title}: the agent proposed nothing. It answered: {first['answer']}")
-        second = trace.run_agent(reply, folder=folder, user="ana")
-        third = trace.run_agent(later, folder=folder, user="beto")  # another person, another conversation
+        second = trace.run_agent(reply, folder=folder, user="ana", staff=True)
+        third = trace.run_agent(later, folder=folder, user="beto", staff=True)  # another person, another conversation
         after = _facts()
         if reply == "no" and after != before:
             raise RuntimeError(f"{title}: the memory changed after a no")

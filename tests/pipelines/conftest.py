@@ -78,3 +78,18 @@ def engines(tmp_path):
     yield source, target
     source.dispose()
     target.dispose()
+
+
+def pytest_terminal_summary(terminalreporter):
+    """At the end of a test session: how many times each guardrail of the support agent was activated (only if the session used the agent)."""
+    try:
+        from support_agent.guardrails import events
+    except Exception:  # noqa: BLE001 - the environments without the libraries of services/api (the sales forecast) have no agent to report on
+        return
+    shown = events.session_summary()
+    if not shown["total"]:
+        return
+    terminalreporter.section("guardrails activated in this test session")
+    terminalreporter.write_line(f"total {shown['total']}: " + ", ".join(f"{kind} {count}" for kind, count in shown["by_kind"].items()))
+    for item in shown["guardrails"]:
+        terminalreporter.write_line(f"  {item['count']:>4}  {item['guardrail']}.{item['code']}  ({item['kind']}, {item['action']})")

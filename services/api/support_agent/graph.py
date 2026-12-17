@@ -3,7 +3,10 @@
 ::
 
     START -> receive_question --(empty)--> END
-                   |--(a proposal is waiting)--> resolve_proposal --(yes, no, edit)--> END, or on to choose_sources
+                   |
+              guard_input --(refused: injection, secrets, contract, another company, off topic)--> END
+                   |--(small talk, a general question)--> chat_reply --> guard_output --> END
+                   |--(a proposal is waiting)--> resolve_proposal --(yes, no, edit)--> guard_output, or on to choose_sources
                    |
              choose_sources --> lookup_tickets --(no data)--> ticket_fallback
                    |                  |
@@ -11,7 +14,10 @@
                    |                  |
                    +----------->  retrieve --> generate_answer | no_information
                                       |
-                               compose_answer (only when a tool was used) -> END
+                               compose_answer (only when a tool was used) -> guard_output -> END
+
+With a signed-in customer the guardrails (``guardrails/``) are on: ``guard_input`` classifies the message before anything runs and ``guard_output`` reads the answer
+before it leaves; tickets and documents are limited to the customer's company and to what is made for customers. Without a user both do nothing.
 
 With a signed-in user there is also memory (``memory/``): a message that states something goes to ``assess_statement``, and whatever has to be said about the
 memory is added at the end by ``memory_notes``. Without one the graph is the same as before.
@@ -49,15 +55,18 @@ class NodeSpec:
 
 
 NODES: dict[str, NodeSpec] = {
-    "receive_question": NodeSpec(nodes.receive_question, frozenset({"question", "error", "pending", "memories"})),
+    "receive_question": NodeSpec(nodes.receive_question, frozenset({"question", "error", "pending", "memories", "client"})),
+    "guard_input": NodeSpec(nodes.guard_input, frozenset({"verdict", "answer", "guard"})),
+    "chat_reply": NodeSpec(nodes.chat_reply, frozenset({"answer", "guard"})),
+    "guard_output": NodeSpec(nodes.guard_output, frozenset({"answer", "guard"})),
     "resolve_proposal": NodeSpec(nodes.resolve_proposal, frozenset({"decision", "answer", "question", "memories"})),
     "choose_sources": NodeSpec(nodes.choose_sources, frozenset({"sources", "requests", "reasons"})),
     "lookup_tickets": NodeSpec(nodes.lookup_tickets, frozenset({"tickets"})),
     "ticket_fallback": NodeSpec(nodes.ticket_fallback, frozenset({"tickets"})),
     "lookup_inventory": NodeSpec(nodes.lookup_inventory, frozenset({"inventory"})),
     "inventory_fallback": NodeSpec(nodes.inventory_fallback, frozenset({"inventory"})),
-    "retrieve": NodeSpec(nodes.retrieve, frozenset({"context"})),
-    "generate_answer": NodeSpec(nodes.generate_answer, frozenset({"answer", "proposal"})),
+    "retrieve": NodeSpec(nodes.retrieve, frozenset({"context", "guard"})),
+    "generate_answer": NodeSpec(nodes.generate_answer, frozenset({"answer", "proposal", "guard"})),
     "assess_statement": NodeSpec(nodes.assess_statement, frozenset({"answer", "proposal"})),
     "memory_notes": NodeSpec(nodes.memory_notes, frozenset({"answer"})),
     "no_information": NodeSpec(nodes.no_information, frozenset({"answer"})),
@@ -66,14 +75,37 @@ NODES: dict[str, NodeSpec] = {
 
 
 def route_after_question(state: AgentState) -> str:
+    """With a signed-in customer the message goes through the guardrails first; without one the graph is what it always was."""
     if state.get("error"):
         return "stop"
+    if state.get("user"):
+        return "guard"
+    return "search"
+
+
+def route_after_guard(state: AgentState) -> str:
+    """A refusal is already answered; small talk goes to its own node; a waiting proposal is answered before anything else; the rest is searched."""
+    if state.get("answer"):
+        return "refused"
+    if state.get("verdict") == "chat":
+        return "chat"
     return "reply" if state.get("pending") else "search"
 
 
 def route_after_proposal(state: AgentState) -> str:
     """A yes, a no or an edit alone is already answered; another question in the message, or anything unclear, goes on."""
-    return "done" if state.get("answer") else "search"
+    return "check" if state.get("answer") else "search"
+
+
+def finish(state: AgentState) -> str:
+    """Where a finished answer goes: the memory notes if there are any, then the check of the answer for a customer, and the end."""
+    if has_memory_notes(state):
+        return "memory"
+    return "check" if state.get("user") else "done"
+
+
+def after_memory_notes(state: AgentState) -> str:
+    return "check" if state.get("user") else "done"
 
 
 def has_memory_notes(state: AgentState) -> bool:
@@ -112,11 +144,11 @@ def route_after_answer(state: AgentState) -> str:
     """With only the knowledge base the answer is already complete."""
     if state.get("sources") != ["rag"]:
         return "compose"
-    return "memory" if has_memory_notes(state) else "done"
+    return finish(state)
 
 
 def route_to_end(state: AgentState) -> str:
-    return "memory" if has_memory_notes(state) else "done"
+    return finish(state)
 
 
 def _checked(name: str, spec: NodeSpec) -> Callable[[AgentState], AgentState]:
@@ -141,9 +173,11 @@ def build_graph(specs: dict[str, NodeSpec] = NODES) -> StateGraph:
     after_tickets = {key: node for key, node in onwards.items() if key != "tickets"}
     after_inventory = {"rag": "retrieve", "compose": "compose_answer"}
     builder.add_edge(START, "receive_question")
-    ending = {"done": END, "memory": "memory_notes"}
-    builder.add_conditional_edges("receive_question", route_after_question, {"search": "choose_sources", "reply": "resolve_proposal", "stop": END})
-    builder.add_conditional_edges("resolve_proposal", route_after_proposal, {"search": "choose_sources", "done": END})
+    ending = {"done": END, "check": "guard_output", "memory": "memory_notes"}
+    builder.add_conditional_edges("receive_question", route_after_question, {"guard": "guard_input", "search": "choose_sources", "stop": END})
+    builder.add_conditional_edges("guard_input", route_after_guard, {"search": "choose_sources", "reply": "resolve_proposal", "chat": "chat_reply", "refused": END})
+    builder.add_edge("chat_reply", "guard_output")
+    builder.add_conditional_edges("resolve_proposal", route_after_proposal, {"search": "choose_sources", "check": "guard_output"})
     builder.add_conditional_edges("choose_sources", next_source, {**{key: onwards[key] for key in ("tickets", "inventory", "rag")}, "statement": "assess_statement"})
     builder.add_conditional_edges("assess_statement", route_to_end, ending)
     builder.add_conditional_edges("lookup_tickets", route_after_tickets, {**after_tickets, "fallback": "ticket_fallback"})
@@ -154,7 +188,8 @@ def build_graph(specs: dict[str, NodeSpec] = NODES) -> StateGraph:
     builder.add_conditional_edges("generate_answer", route_after_answer, {**ending, "compose": "compose_answer"})
     builder.add_conditional_edges("no_information", route_after_answer, {**ending, "compose": "compose_answer"})
     builder.add_conditional_edges("compose_answer", route_to_end, ending)
-    builder.add_edge("memory_notes", END)
+    builder.add_conditional_edges("memory_notes", after_memory_notes, {"check": "guard_output", "done": END})
+    builder.add_edge("guard_output", END)
     return builder
 
 

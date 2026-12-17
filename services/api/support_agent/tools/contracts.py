@@ -10,7 +10,8 @@ TicketStatus = Literal["open", "in_progress", "resolved", "discarded"]  # the va
 TicketCategory = Literal["TECHNICAL", "BILLING", "ACCESS", "HR_QUERY", "COMPLAINT"]
 Office = Literal["Valencia", "Miami"]
 # found: there is data. not_found: the service answered and there is none. needs_id: nothing to look up. unavailable / timeout: no answer.
-Outcome = Literal["found", "not_found", "needs_id", "unavailable", "timeout"]
+# no_client: the session has no client company, so no ticket may be shown (it fails closed).
+Outcome = Literal["found", "not_found", "needs_id", "unavailable", "timeout", "no_client"]
 
 
 class _Strict(BaseModel):
