@@ -75,6 +75,13 @@ One message may answer and go on («sí. ¿Cuántos tickets hay?»): the decisio
 
 ## Consolidation, expiry and cleanup
 
+- **Consolidating** is avoiding two facts about the same thing: not repeating what is already known and replacing what has been corrected.
+- **Cleaning up** is taking out of the memory what is no longer useful: what nobody uses, or what somebody withdraws because it is false.
+
+All of it happens in [`store.py`](./store.py), with rules written in code. No model decides what is deleted.
+
+### The rules
+
 | Rule | What it does | Why |
 | --- | --- | --- |
 | Duplicates | What is already noted (same words and same figures) is not proposed again | No piling up of repetitions |
@@ -85,9 +92,64 @@ One message may answer and go on («sí. ¿Cuántos tickets hay?»): the decisio
 
 Expiry is by **lack of use**, not by age: an old procedure consulted every week is still useful, and it is shown with its date so it can be corrected. Facts are not summarised with the model: that would rewrite, without approval, what a person approved.
 
-Everything that leaves the memory stays in `removals` (what, why, when and on whose approval). The record of proposals is not memory and is not deleted: it is the audit trail.
+### When it runs
 
-Limit: the comparison is by words; two very different ways of saying the same may remain as two facts.
+**There is no scheduled job** (no cron, no nightly process). Each step runs at the moment something happens that needs it:
+
+| Moment | What runs | Function | Does it delete a fact from the memory? |
+| --- | --- | --- | :---: |
+| A message from a person arrives | The related facts are looked up (3 at most). Expired ones are skipped, and the ones handed over get today as their last use | `recall()` | No |
+| The model suggests remembering something | It is checked whether it is already known. If so, the answer is "Eso ya lo tenía anotado" (I already had that) and nothing is proposed | `already_known()` | No |
+| The proposal is created | The fact it would replace is looked up, to say so in the question. Proposals unanswered for more than 24 hours are closed too | `propose()` | No |
+| The person answers after 30 minutes | The proposal is closed as `discarded_expired`, even if they said yes | `decide()` | No |
+| The person says no, or something unclear | The decision is noted | `decide()` | No |
+| **The person says "sí" (yes) or "corrige: …" (correct it to)** | **The cleanup of expired facts and the replacement** (see below) | `decide()` | **Yes** |
+| Somebody runs `--memory` | Proposals unanswered for more than 24 hours are closed, before the record is shown | `history()` | No |
+| Somebody runs `--forget <id> --user <who>` | That fact is withdrawn, right away | `withdraw()` | **Yes** |
+
+### How it runs on an approval
+
+When a "sí" or a "corrige: …" arrives, `decide()` does this, in this order and **in one transaction** (if something fails halfway, nothing is saved or deleted):
+
+1. It checks that the proposal is still pending and belongs to that person. If not, it stops.
+2. It checks that the person has not already approved 10 changes in the last 24 hours. If they have, `approved_not_saved_limit` is noted and **nothing is saved or cleaned**.
+3. **It cleans:** it goes through the whole memory and deletes every fact unused for more than 180 days. Each one is noted in `removals` as `expired`, and the answer tells the person.
+4. **It checks for room:** if the fact is not replacing another and there are still 200, `approved_not_saved_full` is noted and it is not saved. A current fact is not deleted to make room.
+5. **It consolidates:** if the proposal was replacing a fact and that fact is still there, it deletes it and notes it in `removals` as `replaced`.
+6. It saves the new fact, with who approved it and when. That date counts as its first use.
+
+### How each thing is decided
+
+- **"Already known":** the same meaningful words **and** the same figures as a fact that has not expired. That is why "24 hours" does not hide "12 hours".
+- **"About the same thing":** it is of the same kind and shares at least 60 % of its meaningful words (those common to both, divided by all of them). With several candidates, the closest one is replaced.
+- **"Meaningful word":** 4 letters or more, without accents or case, comparing its first six letters ("resuelve" and "resuelven" count as the same) and leaving out very common words such as "cliente", "ticket" or "siempre".
+- **"Unused for 180 days":** more than 180 days have passed since `last_used_at`, which is renewed every time `recall()` hands that fact over.
+
+### An example, start to finish
+
+| Date | What happens | Left in the memory | In `removals` |
+| --- | --- | --- | --- |
+| 10 January | Ana approves: "retail payroll tickets are solved in **48 hours**" | 48 hours | nothing |
+| 3 March | Beto asks about that deadline and the agent tells them | 48 hours (last use: 3 March) | nothing |
+| 5 April | Ana says it is **24 hours** now. The agent asks whether to save it and warns that it would replace the 48 | **Still 48 hours**: Ana has not answered | nothing |
+| 5 April, 2 minutes later | Ana says "sí" | 24 hours | 48 hours, `replaced` |
+| 3 October | 181 days have passed with nobody using it. Beto asks and **is no longer shown it** | 24 hours, expired but **not deleted yet** | 48 hours, `replaced` |
+| 20 October | Carla approves something else, about training access. That approval **triggers the cleanup** | Only Carla's fact | 48 hours, `replaced`; 24 hours, `expired` |
+
+### How to check it
+
+```bash
+uv run python -m support_agent --memory                    # what there is, what was proposed and what left (with the reason)
+python -m pytest tests/pipelines/test_agent_memory.py      # from the root, with the environment of the API
+```
+
+In [`test_agent_memory.py`](../../../../tests/pipelines/test_agent_memory.py), the section *using, consolidating and limiting* tests replacement, duplicates, the limit, expiry, that using a fact keeps it alive and that a no cleans nothing.
+
+### What is recorded, and limits
+
+- Everything that leaves the memory stays in `removals`: what, why (`replaced`, `expired` or `withdrawn`), when and on whose approval. The record of proposals is not memory and is not deleted: it is the audit trail.
+- Because the cleanup goes with the approvals, if nobody approves anything for months the expired facts **stay in the file** (and show up in `--memory`), although the agent does not use them. It is so on purpose: nothing is deleted without a person there to be told.
+- The comparison is by words: two very different ways of saying the same may remain as two facts.
 
 ## Design decisions
 

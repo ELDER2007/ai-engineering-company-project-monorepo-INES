@@ -18,6 +18,7 @@ La rama parte de `feature/mcp-oauth-tools` (fusionar antes los PR #43 a #46). Re
 - [x] Batería Python completa desde una copia limpia sin `.env`: 2649 pasan, 18 saltadas, 7 fallos esperados, ninguno falla (ventas sin ejecutar).
 - [x] Commit profesional 14, push y PR #47 (2026-12-05).
 - [x] Repaso final: las reglas ya no bloquean un procedimiento de escalación por mencionar reembolso, garantía o salario de nómina; «sí. Necesito saber…» aprueba y contesta. 255 pruebas del agente y 26 de la API.
+- [x] Sugerencia de la revisión (2026-12-17): documentado con detalle cuándo y cómo se ejecuta la consolidación y la limpieza, en `services/api/support_agent/memory/README.es.md` y `.md`. Solo documentación; `test_agent_memory.py`, 104 pruebas, correctas.
 - [ ] Aprobación y merge (en orden #43 a #47).
 
 ## Servidor MCP con OAuth (2026-12-04, rama `feature/mcp-oauth-tools`)
