@@ -524,6 +524,16 @@ def test_the_key_is_never_sent_without_encryption(monkeypatch):
         llm.complete("system", "message")
 
 
+def test_an_analysis_that_cannot_even_start_is_marked_as_failed(engine, pdf_bytes, model, monkeypatch):
+    # A library of the graph that cannot be loaded: without a reason on the ticket the screen would show "Analizando" for ever.
+    import sys
+
+    monkeypatch.setitem(sys.modules, "data.pipelines.rfp_intake.graph", None)
+    detail = analyse(engine, pdf_bytes, model)
+    assert detail["error"] == "error inesperado al analizar el documento"
+    assert interface.claim_for_retry(engine, detail["ticket_id"])["error"] is None  # and it can be analysed again
+
+
 def test_processing_again_replaces_the_results(engine, pdf_bytes, model):
     first = analyse(engine, pdf_bytes, ScriptedModel(classifier=llm.ModelError("down")))
     interface.process_ticket(engine, first["ticket_id"], model)

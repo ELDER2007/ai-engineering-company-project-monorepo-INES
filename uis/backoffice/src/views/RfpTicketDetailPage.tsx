@@ -60,13 +60,13 @@ function Ticket({ ticket, reload }: { ticket: TicketDetail; reload: () => Promis
       )}
       {ticket.error && !drafting && ticket.status !== "needs_human_review" && (
         <>
-          <ErrorBanner message={`El análisis no pudo terminar (${ticket.error}).`} className="mt-6" />
+          <ErrorBanner message={`El análisis ha fallado: ${ticket.error}. Puedes volver a intentarlo.`} className="mt-6" />
           <Action label="Volver a analizar" run={() => retryTicket(ticket.ticket_id)} failure="No se pudo volver a analizar." reload={reload} />
         </>
       )}
       {ticket.error && drafting && (
         <>
-          <ErrorBanner message={`El borrador no pudo terminar (${ticket.error}).`} className="mt-6" />
+          <ErrorBanner message={`El borrador ha fallado: ${ticket.error}. Puedes volver a intentarlo.`} className="mt-6" />
           <Action label="Volver a generar el borrador" run={() => draftTicket(ticket.ticket_id)} failure="No se pudo volver a generar el borrador." reload={reload} />
         </>
       )}

@@ -8,7 +8,7 @@ const STYLES = {
   en_evaluación: { label: "Evaluando borrador", className: "bg-cyan-400/10 text-cyan-300" },
   drafted: { label: "Borrador evaluado", className: "bg-emerald-400/10 text-emerald-300" },
   needs_human_review: { label: "Necesita revisión humana", className: "bg-amber-400/10 text-amber-300" },
-  failed: { label: "Proceso interrumpido", className: "bg-rose-500/10 text-rose-300" },
+  failed: { label: "Fallido", className: "bg-rose-500/10 text-rose-300" },
 };
 
 export default function TicketStatusBadge({ ticket }: { ticket: Pick<TicketSummary, "status" | "error" | "drafted"> }) {

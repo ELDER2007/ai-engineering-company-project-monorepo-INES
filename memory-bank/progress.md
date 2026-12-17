@@ -17,6 +17,7 @@ Briefing: [`rfp-recepcion.md`](../rfp-recepcion.md). Documentación: [`data/pipe
 - [x] `EvaluationResult` con la forma del enunciado (`readability`, `relevance`, `compliance`, `overall_pass`, `feedback_for_generator`); `pass` se escribe `passed`.
 - [x] (2026-12-17) Revisión final: un segundo intento que falla conserva el borrador anterior, un reinicio justo al regenerar se marca, y la pantalla dice en qué va cada departamento.
 - [x] Commit, push y Pull Request a `main` (incluye la parte 1: fusionar antes el PR #49).
+- [x] El arreglo pedido en la revisión de la parte 1 (2026-12-17), aplicado también aquí: un análisis o un borrador que falla se muestra como «Fallido», y ya no se queda trabajando para siempre si su grafo no se puede cargar.
 - [ ] Revisión del tech lead y merge (no fusionar antes).
 
 ## Recepción y enrutamiento de RFPs, parte 1 de 3 (2026-12-09, rama `feature/rfp-intake`)

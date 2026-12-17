@@ -177,7 +177,7 @@ describe("RfpTicketsPage", () => {
 
       await tick();
 
-      expect(screen.getByText("Proceso interrumpido")).toBeInTheDocument();
+      expect(screen.getByText("Fallido")).toBeInTheDocument();
       expect(mockList).toHaveBeenCalledTimes(1);
     });
 
@@ -392,7 +392,7 @@ describe("RfpTicketDetailPage", () => {
       render(<RfpTicketDetailPage />);
 
       expect(await screen.findByText(/El nuevo intento no pudo terminar \(falló el modelo de IA\). Se conserva el borrador anterior./)).toBeInTheDocument();
-      expect(screen.queryByText(/El análisis no pudo terminar/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/El análisis ha fallado/)).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Volver a analizar" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Volver a generar el borrador" })).toBeInTheDocument();
     });
@@ -401,7 +401,7 @@ describe("RfpTicketDetailPage", () => {
       mockGet.mockResolvedValue({ ...DONE, status: "generando_borrador", error: "falló el modelo de IA" });
       render(<RfpTicketDetailPage />);
 
-      expect(await screen.findByText(/El borrador no pudo terminar \(falló el modelo de IA\)/)).toBeInTheDocument();
+      expect(await screen.findByText(/El borrador ha fallado: falló el modelo de IA./)).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Volver a generar el borrador" }));
       await act(async () => {});
       expect(mockDraft).toHaveBeenCalledWith("t-1");

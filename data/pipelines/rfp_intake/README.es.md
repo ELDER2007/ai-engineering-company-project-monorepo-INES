@@ -48,7 +48,7 @@ Un ticket en `analisis_completo` guarda un `handoff` (columna de `rfp_tickets`, 
 - **PDF a Markdown:** MarkItDown, más las tablas leídas otra vez con pdfplumber. MarkItDown lee las tablas por columnas, lo que separa cada valor de su fila.
 - **Nada inventado:** el nombre del cliente, la fecha límite, el presupuesto y el contacto solo se guardan si están en el documento. Una cifra necesita una cita literal que la contenga. Las tareas, resúmenes y la visión general con un número que no está en el documento se descartan o se sustituyen, y los huecos de cada departamento quedan como preguntas abiertas.
 - **Documento no fiable:** viaja entre marcas que no puede cerrar y a cada rol se le dice que es un dato. Esto reduce el riesgo de inyección de instrucciones; no lo elimina.
-- **Análisis fallido:** los tres estados de la parte 1 no incluyen "fallido", así que el ticket sigue en `analizando` con el motivo en `error`, y la pantalla lo dice y permite volver a analizarlo.
+- **Análisis fallido:** los tres estados de la parte 1 no incluyen "fallido", así que en la base de datos el ticket sigue en `analizando` con el motivo en `error`. La pantalla no lo muestra como analizando: lo muestra como **Fallido**, con el motivo y un botón para volver a analizarlo.
 - **Acceso:** solo `admin` y `manager` (cualquiera puede registrarse como `user`).
 - **Base de datos:** la misma que el inventario (`DATABASE_URL`; sin ella, un archivo SQLite). Las tablas tienen sus propios metadatos y, en PostgreSQL, se activa la seguridad por filas (RLS).
 - **Archivos:** las subidas van a `data/raw/rfp_intake/` (ignorado por git); `RFP_RAW_DIR` lo cambia.

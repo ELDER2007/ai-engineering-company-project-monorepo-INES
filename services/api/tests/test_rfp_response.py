@@ -483,6 +483,20 @@ def test_a_model_failure_keeps_the_ticket_where_it_was_and_it_can_be_drafted_aga
     assert interface.get_ticket(engine, analysed)["error"] is None
 
 
+def test_a_drafting_that_cannot_even_start_is_marked_as_failed(engine, analysed, monkeypatch):
+    # A library of the graph that cannot be loaded: without a reason on the ticket the screen would show it as working for ever.
+    import sys
+
+    import data.pipelines.rfp_intake as package
+
+    assert response_interface.claim_for_drafting(engine, analysed)
+    monkeypatch.delattr(package, "response_graph")
+    monkeypatch.setitem(sys.modules, "data.pipelines.rfp_intake.response_graph", None)
+    response_interface.process_drafting(engine, analysed, ScriptedModel())
+    assert interface.get_ticket(engine, analysed)["error"] == "error inesperado al redactar el borrador"
+    assert response_interface.claim_for_drafting(engine, analysed)["error"] is None  # and it can be drafted again
+
+
 def test_drafting_again_replaces_the_earlier_result(engine, analysed):
     assert draft(engine, analysed, DraftModel({"seleccion": [SELECCION_BAD], "capacitacion": [CAPACITACION_OK]})) == "needs_human_review"
     assert draft(engine, analysed, DraftModel(BOTH_OK)) == "en_evaluación"  # a person wanted another try

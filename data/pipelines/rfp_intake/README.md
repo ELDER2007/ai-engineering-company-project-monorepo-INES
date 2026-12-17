@@ -48,7 +48,7 @@ A ticket in `analisis_completo` keeps a `handoff` (column of `rfp_tickets`, cont
 - **PDF to Markdown:** MarkItDown, plus the tables read again with pdfplumber. MarkItDown reads tables column by column, which separates each value from its row.
 - **Nothing invented:** client name, deadline, budget and contact are kept only if found in the document. A figure needs a literal quote that holds it. Tasks, summaries and the overview with a number that is not in the document are dropped or replaced, and department gaps become open questions.
 - **Untrusted document:** it travels between markers it cannot close, and every role is told it is data. This lowers the risk of prompt injection; it does not remove it.
-- **Failed analysis:** the three statuses of part 1 have none for "failed", so the ticket stays `analizando` with the reason in `error`, and the screen says so and offers to analyse it again.
+- **Failed analysis:** the three statuses of part 1 have none for "failed", so in the database the ticket stays `analizando` with the reason in `error`. The screen does not show it as analysing: it shows it as **Fallido** (failed), with the reason and a button to analyse it again.
 - **Access:** only `admin` and `manager` (anybody can sign up as `user`).
 - **Database:** the same as the inventory (`DATABASE_URL`, SQLite file without it). The tables have their own metadata and, on PostgreSQL, row level security is turned on.
 - **Files:** uploads go to `data/raw/rfp_intake/` (ignored by git); `RFP_RAW_DIR` changes it.

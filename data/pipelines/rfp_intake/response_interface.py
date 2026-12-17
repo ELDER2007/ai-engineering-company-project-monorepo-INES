@@ -78,11 +78,12 @@ def process_drafting(engine, ticket_id: str, model: Model | None = None, max_ite
             session.add(row)
         session.commit()
 
-    # Imported here: LangGraph is only needed to draft, not to serve the API.
-    from data.pipelines.rfp_intake import response_graph
-
     store = _ProgressStore(engine, ticket_id)
     try:
+        # Imported here: LangGraph is only needed to draft, not to serve the API. Inside the try: if it cannot be loaded the
+        # ticket has to say that it failed, or it would look as being drafted for ever.
+        from data.pipelines.rfp_intake import response_graph
+
         state = response_graph.build_graph(
             model or llm.complete, max_iterations or response_graph.MAX_ITERATIONS, store
         ).invoke({"handoff": handoff})
