@@ -26,7 +26,8 @@ WEEKLY_PIPELINE_TESTS = ["test_cli.py", "test_operations.py", "test_pipeline.py"
 MISSING_FOR_THE_WEEKLY_PIPELINE = [name for name in ("prefect", "sqlalchemy") if importlib.util.find_spec(name) is None]
 RAG_TESTS_THAT_NEED_QDRANT = ["test_rag.py", "test_rag_eval.py", "test_rag_indexing.py", "test_rag_models.py"]
 RAG_LEFT_OUT = RAG_TESTS_THAT_NEED_QDRANT if MISSING_FOR_THE_WEEKLY_PIPELINE and importlib.util.find_spec("qdrant_client") is None else []
-collect_ignore = [*(WEEKLY_PIPELINE_TESTS if MISSING_FOR_THE_WEEKLY_PIPELINE else []), *RAG_LEFT_OUT]
+AGENT_LEFT_OUT = ["test_agent_graph.py", "test_agent_evals.py"] if MISSING_FOR_THE_WEEKLY_PIPELINE and importlib.util.find_spec("langgraph") is None else []  # same rule
+collect_ignore = [*(WEEKLY_PIPELINE_TESTS if MISSING_FOR_THE_WEEKLY_PIPELINE else []), *RAG_LEFT_OUT, *AGENT_LEFT_OUT]
 
 
 def pytest_terminal_summary(terminalreporter):
@@ -38,6 +39,8 @@ def pytest_terminal_summary(terminalreporter):
         terminalreporter.write_line(
             f"NOT RUN here (qdrant_client not installed): {len(RAG_LEFT_OUT)} test files of the knowledge base ({', '.join(RAG_LEFT_OUT)}). "
             "Run them with the environment of services/api.", yellow=True)
+    if AGENT_LEFT_OUT:
+        terminalreporter.write_line("NOT RUN here (langgraph not installed): the tests and evals of the support agent (test_agent_graph.py, test_agent_evals.py). Run them with the environment of services/api.", yellow=True)
 
 
 @pytest.fixture(scope="session")

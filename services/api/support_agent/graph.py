@@ -1,0 +1,134 @@
+"""The graph: which node follows which, decided by conditions on the state, and compiled before anything runs.
+
+::
+
+    START -> receive_question --(empty)--> END
+                   |
+                (question)
+                   v
+               retrieve --(nothing found)--> no_information -> END
+                   |
+              (context found)
+                   v
+            generate_answer -> END
+
+``compile_graph()`` fails, at build time, on structural mistakes. LangGraph already refuses an edge to a node that does not exist and a graph with no entry,
+but it compiles without complaint a node nobody reaches, a node with no way out and a node that writes a field the state does not have: those are checked here.
+``GRAPH`` is compiled when this module is imported, so a broken graph stops the program when it starts, not in the middle of a question.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from langgraph.graph import END, START, StateGraph
+
+from . import nodes
+from .state import FIELD_TYPES, AgentState
+
+
+class GraphStructureError(ValueError):
+    """The graph is badly built: found when it is compiled."""
+
+
+class NodeOutputError(ValueError):
+    """A node returned something its declaration or the state does not allow."""
+
+
+@dataclass(frozen=True)
+class NodeSpec:
+    function: Callable[[AgentState], AgentState]
+    writes: frozenset[str]  # the fields of the state it may change
+
+
+NODES: dict[str, NodeSpec] = {
+    "receive_question": NodeSpec(nodes.receive_question, frozenset({"question", "error"})),
+    "retrieve": NodeSpec(nodes.retrieve, frozenset({"context"})),
+    "generate_answer": NodeSpec(nodes.generate_answer, frozenset({"answer"})),
+    "no_information": NodeSpec(nodes.no_information, frozenset({"answer"})),
+}
+
+
+def route_after_question(state: AgentState) -> str:
+    return "stop" if state.get("error") else "search"
+
+
+def route_after_retrieval(state: AgentState) -> str:
+    return "answer" if state.get("context") else "nothing_found"
+
+
+def _checked(name: str, spec: NodeSpec) -> Callable[[AgentState], AgentState]:
+    def run(state: AgentState) -> AgentState:
+        update = spec.function(state)
+        if not isinstance(update, dict) or not set(update) <= spec.writes:
+            raise NodeOutputError(f"the node {name} may only change {sorted(spec.writes)}")
+        wrong = sorted(key for key, value in update.items() if not isinstance(value, FIELD_TYPES[key]))
+        if wrong:
+            raise NodeOutputError(f"the node {name} wrote the wrong type in {wrong}")
+        return update
+
+    return run
+
+
+def build_graph(specs: dict[str, NodeSpec] = NODES) -> StateGraph:
+    """The graph, not compiled yet."""
+    builder = StateGraph(AgentState)
+    for name, spec in specs.items():
+        builder.add_node(name, _checked(name, spec))
+    builder.add_edge(START, "receive_question")
+    builder.add_conditional_edges("receive_question", route_after_question, {"search": "retrieve", "stop": END})
+    builder.add_conditional_edges("retrieve", route_after_retrieval, {"answer": "generate_answer", "nothing_found": "no_information"})
+    builder.add_edge("generate_answer", END)
+    builder.add_edge("no_information", END)
+    return builder
+
+
+def _arrows(builder: StateGraph) -> dict[str, set[str]]:
+    """Where each node can go, from the edges as declared."""
+    arrows: dict[str, set[str]] = {}
+    for source, target in builder.edges:
+        arrows.setdefault(source, set()).add(target)
+    for source, branches in builder.branches.items():
+        for branch in branches.values():
+            if not branch.ends:
+                raise GraphStructureError(f"the conditional edge of {source} has to name the nodes it can go to")
+            arrows.setdefault(source, set()).update(branch.ends.values())
+    return arrows
+
+
+def _reached(start: str, arrows: dict[str, set[str]]) -> set[str]:
+    seen, pending = set(), [start]
+    while pending:
+        for target in arrows.get(pending.pop(), ()):
+            if target not in seen:
+                seen.add(target)
+                pending.append(target)
+    return seen
+
+
+def compile_graph(builder: StateGraph | None = None, specs: dict[str, NodeSpec] = NODES, checkpointer=None):
+    """The compiled graph, ready to run. Raises ``GraphStructureError`` saying what is wrong.
+
+    With a ``checkpointer`` the state is saved after every step, so a run can be inspected and resumed (see ``trace.py``).
+    """
+    for name, spec in specs.items():
+        unknown = sorted(spec.writes - set(AgentState.__annotations__))
+        if unknown:
+            raise GraphStructureError(f"the node {name} writes {unknown}, which the state does not have")
+    builder = builder if builder is not None else build_graph(specs)
+    try:
+        compiled = builder.compile(checkpointer=checkpointer)
+    except ValueError as problem:
+        raise GraphStructureError(str(problem)) from problem
+    arrows = _arrows(builder)
+    unreachable = sorted(set(builder.nodes) - _reached(START, arrows))
+    if unreachable:
+        raise GraphStructureError(f"no edge leads to {unreachable}")
+    stuck = sorted(name for name in builder.nodes if END not in _reached(name, arrows))
+    if stuck:
+        raise GraphStructureError(f"there is no way from {stuck} to the end")
+    return compiled
+
+
+GRAPH = compile_graph()
