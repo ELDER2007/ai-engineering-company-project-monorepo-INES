@@ -70,49 +70,47 @@ or a call to a tool that would write (`update_stock`, `create_product`...). Besi
 
 ## Results and errors
 
-A call that works returns `isError: false` with the data in `structuredContent`, as the tool's output schema says. A failure is never a generic "error":
+A call that works returns `isError: false` with the data in `structuredContent`, as the tool's output schema says. If it fails, the answer always carries a **code** that says why; it is never a generic "error".
 
-### Authentication: who are you? HTTP `401`
+### Table of error codes
 
-| Code | When |
-| --- | --- |
-| `missing_auth_header` | No `Authorization` header |
-| `invalid_auth_header_format` | It is not `Bearer <token>` |
-| `invalid_token` | Not a valid token: malformed, expired (60 s of clock margin), signed with another key, or the provider's keys cannot be read |
-| `invalid_issuer` | Issued by another provider |
-| `invalid_audience` | Issued for another service |
+| Code | How it arrives | When it happens | What to do |
+| --- | --- | --- | --- |
+| **Authentication: who are you?** | | | |
+| `missing_auth_header` | HTTP `401` · JSON-RPC `-32001` | No `Authorization` header | Send `Authorization: Bearer <token>` |
+| `invalid_auth_header_format` | HTTP `401` · JSON-RPC `-32001` | The header is not of the form `Bearer <token>` | Fix the header |
+| `invalid_token` | HTTP `401` · JSON-RPC `-32001` | Token malformed, expired (60 s of clock margin) or signed with another key; or the provider's keys cannot be read | Ask for a new token |
+| `invalid_issuer` | HTTP `401` · JSON-RPC `-32001` | The token was issued by another provider | Ask the provider of `MCP_AUTH_ISSUER` for the token |
+| `invalid_audience` | HTTP `401` · JSON-RPC `-32001` | The token was issued for another service | Ask for the token with `MCP_RESOURCE_URL` as audience |
+| **Authorization: may you?** | | | |
+| `missing_required_scopes` | HTTP `403` · JSON-RPC `-32003` | The token is valid but lacks the permission of that tool (`data.required_scope` says which) | Ask for a token with that permission. Retrying with the same one does not help |
+| **The request: is it well made?** | | | |
+| `request_too_large` | HTTP `413` | The request is over 1 MB | Send less data |
+| `unknown_tool` | `isError: true` | There is no tool with that name | Ask for the list with `tools/list` |
+| `invalid_input` | `isError: true` | A value is missing or not accepted (the message says which field) | Fix that field and call again |
+| **The company's rules: can it be done?** | | | |
+| `not_found` | `isError: true` | There is no such ticket or product | Check the id |
+| `conflict` | `isError: true` | The state of the ticket does not allow it (for example, editing a resolved one) | Look at `allowed_transitions` and `editable` with `get_incident` |
+| `read_only` | `isError: true` | An attempt to create, change or delete something in the inventory | Nothing: the inventory can only be read. Nothing was modified |
+| **Failures on the server side: not the client's fault** | | | |
+| `upstream_auth` | `isError: true` | The company API refuses this server's account | Tell whoever runs the server: check `NEXOVA_API_EMAIL` and `NEXOVA_API_PASSWORD` |
+| `upstream_unavailable` | `isError: true` | The company API does not answer, takes more than 5 s or answers with an unexpected error | Retry later. If it was a write, check first whether it went through |
+| `internal_error` | `isError: true` | Something unexpected failed inside the server; no details are given to the client | Tell whoever runs the server and look at its log |
 
-### Authorization: may you? HTTP `403`
+### What the response looks like
 
-| Code | When |
-| --- | --- |
-| `missing_required_scopes` | Valid token without the permission of the tool; `data.required_scope` names it |
-
-Both carry a `WWW-Authenticate` header (with `error=`, and `scope=` on a `403`) and a JSON-RPC error, so an MCP client shows the real reason:
+**The `401` and `403`** are refused before reaching the tool. They carry a `WWW-Authenticate` header (with `error=`, and `scope=` on a `403`) and a JSON-RPC error, so an MCP client shows the real reason:
 
 ```json
 {"jsonrpc": "2.0", "id": 7, "error": {"code": -32003, "message": "missing_required_scopes: this tool needs the permission 'incidents:write', which the token does not carry",
   "data": {"error": "missing_required_scopes", "required_scope": "incidents:write"}}}
 ```
 
-`-32001` is authentication, `-32003` authorization.
+**The `isError: true` ones** are results of the tool. Their text is `{"error": code, "message": ...}`:
 
-### Validation and the rest: tool result with `isError: true`
-
-The text of the result is `{"error": code, "message": ...}`:
-
-| Code | Meaning |
-| --- | --- |
-| `invalid_input` | Validation: the data is not accepted (the message says which field) |
-| `read_only` | An attempt to change the inventory |
-| `not_found` | No such record |
-| `conflict` | The state of the ticket does not allow it |
-| `unknown_tool` | There is no tool with that name |
-| `upstream_auth` | The company API refuses this server's account |
-| `upstream_unavailable` | The company API does not answer |
-| `internal_error` | Something unexpected failed here; no details are given |
-
-A request over 1 MB is refused with HTTP `413`, `request_too_large`.
+```json
+{"error": "not_found", "message": "Incident not found"}
+```
 
 ## Log of the calls
 

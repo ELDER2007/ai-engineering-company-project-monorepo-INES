@@ -20,6 +20,7 @@ La rama parte de `feature/langgraph-external-tools`: fusionar antes los PR #43, 
 - [x] Variables `MCP_*` vacías en `services/api/.env.example` (permiso del desarrollador).
 - [x] Proveedor OAuth real (Auth0, plan gratuito) y prueba en MCP Playground con la URL pública de Codespaces (2026-12-04): evidencias en `mcps/company-tools-mcp/PLAYGROUND.es.md`. De ahí salieron dos ajustes: Auth0 rechaza `resource` y Playground envía vacíos los opcionales.
 - [ ] Guardar y abrir el Pull Request (cuando lo pida el desarrollador); probar el agente contra Auth0 es opcional.
+- [x] Sugerencia de la revisión (2026-12-17): tabla de códigos de error del servidor (15 códigos, con cuándo ocurre cada uno y qué hacer) en `mcps/company-tools-mcp/README.es.md` y `.md`. Solo documentación; 70 pruebas del servidor, correctas.
 - [ ] Entrega (Pull Request propio).
 
 ## Agente con herramientas, parte 2 de 2 (2026-12-03, rama `feature/langgraph-external-tools`)
