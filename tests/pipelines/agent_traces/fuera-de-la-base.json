@@ -1,15 +1,15 @@
 {
   "case": "fuera-de-la-base",
-  "fingerprint": "e86da2748e86ab7a",
-  "run_id": "200abe8e985d4049bb2263540310663b",
-  "started_at": "2026-12-03T01:33:59.184323+00:00",
+  "fingerprint": "f42c55b9ec7f68f9",
+  "run_id": "fc67ecee8c7c4495b4dacad38aef9d5d",
+  "started_at": "2026-12-03T16:16:30.482736+00:00",
   "resumed_at": [],
   "question": "¿Cuál es la capital de Australia?",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "produced": {
         "question": "¿Cuál es la capital de Australia?"
       },
@@ -17,17 +17,32 @@
     },
     {
       "order": 2,
+      "node": "choose_sources",
+      "seconds": 0.002,
+      "produced": {
+        "sources": [
+          "rag"
+        ],
+        "requests": {},
+        "reasons": [
+          "no pide datos en vivo: base de conocimiento"
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 3,
       "node": "retrieve",
-      "seconds": 0.523,
+      "seconds": 1.368,
       "produced": {
         "context": []
       },
       "error": null
     },
     {
-      "order": 3,
+      "order": 4,
       "node": "no_information",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "produced": {
         "answer": "No tengo información sobre eso en la base de conocimiento de Nexova."
       },
@@ -41,5 +56,8 @@
     "min_score": 0.2,
     "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
     "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
-  }
+  },
+  "sources_used": [
+    "rag"
+  ]
 }

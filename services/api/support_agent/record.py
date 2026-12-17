@@ -1,6 +1,7 @@
 """Record the traces the evals read: runs the REAL agent once for each case and saves its trace.
 
-From ``services/api``, with the settings of the RAG in ``.env``, Qdrant running and the knowledge base indexed::
+From ``services/api``, with the settings of the RAG in ``.env``, Qdrant running, the knowledge base indexed, and the incident and inventory managers
+holding their data (the history of tickets is loaded with ``scripts/seed_incidents.py``)::
 
     uv run --env-file .env python -m support_agent.record
 
@@ -12,9 +13,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from .fingerprint import fingerprint
@@ -23,6 +26,27 @@ from .trace import AgentRunError, read_trace, resume_agent, run_agent
 _TESTS = Path(__file__).resolve().parents[3] / "tests" / "pipelines"
 CASES = _TESTS / "agent_eval_cases.json"
 TRACES = _TESTS / "agent_traces"
+
+
+@contextmanager
+def incidents_unavailable():
+    """The REAL incident manager unable to read its data: its file is, for this run only, a damaged throw-away one. Nothing of the real data is touched."""
+    from incidents import incident_store
+
+    before_folder, before_database = os.environ.get("DATA_DIR"), incident_store._db
+    with tempfile.TemporaryDirectory() as folder:
+        broken = Path(folder) / "incidents" / "db.json"
+        broken.parent.mkdir(parents=True)
+        broken.write_text("this is not JSON", encoding="utf-8")
+        os.environ["DATA_DIR"], incident_store._db = folder, None
+        try:
+            yield
+        finally:
+            incident_store._db = before_database
+            if before_folder is None:
+                os.environ.pop("DATA_DIR", None)
+            else:
+                os.environ["DATA_DIR"] = before_folder
 
 
 def record(case: dict, work: Path, wait=time.sleep) -> dict:
@@ -49,7 +73,11 @@ def main(argv: list[str] | None = None) -> int:
     with tempfile.TemporaryDirectory() as folder:
         for case in cases:
             try:
-                trace = record(case, Path(folder))
+                if case.get("incidents") == "unavailable":
+                    with incidents_unavailable():
+                        trace = record(case, Path(folder))
+                else:
+                    trace = record(case, Path(folder))
             except AgentRunError as problem:
                 print(f"ERROR in {case['id']}: {read_trace(problem.run_id, Path(folder))['error']}", file=sys.stderr)
                 return 1

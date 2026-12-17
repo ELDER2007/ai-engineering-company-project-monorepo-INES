@@ -53,13 +53,13 @@ def ran(result: dict) -> list[str]:
 
 
 def test_the_state_is_only_what_a_node_needs_and_keeps_no_history():
-    assert set(AgentState.__annotations__) == {"question", "context", "answer", "error"}
-    assert FIELD_TYPES == {"question": str, "context": list, "answer": str, "error": str}
+    assert set(AgentState.__annotations__) == {"question", "sources", "requests", "reasons", "tickets", "inventory", "context", "answer", "error"}
+    assert FIELD_TYPES == {"question": str, "sources": list, "requests": dict, "reasons": list, "tickets": dict, "inventory": dict, "context": list, "answer": str, "error": str}
 
 
 def test_a_question_with_context_goes_through_retrieve_and_generation_separately(rag, tmp_path):
     result = trace.run_agent("  ¿Pregunta ficticia?  ", folder=tmp_path)
-    assert ran(result) == ["receive_question", "retrieve", "generate_answer"]
+    assert ran(result) == ["receive_question", "choose_sources", "retrieve", "generate_answer"]
     assert result["status"] == "answered" and result["answer"] == "SALIDA DEL MODELO"
     assert rag["searches"] == [("¿Pregunta ficticia?", pipeline.MIN_SCORE)]  # trimmed, searched ONCE, with the threshold of the RAG
     assert rag["generations"] == [("¿Pregunta ficticia?", [FRAGMENT])]  # the context retrieve produced
@@ -76,7 +76,7 @@ def test_an_empty_question_ends_with_a_clear_error_without_searching(rag, tmp_pa
 def test_with_nothing_above_the_threshold_it_says_so_and_calls_no_model(rag, tmp_path):
     rag["found"] = []
     result = trace.run_agent("¿Pregunta ficticia?", folder=tmp_path)
-    assert ran(result) == ["receive_question", "retrieve", "no_information"]
+    assert ran(result) == ["receive_question", "choose_sources", "retrieve", "no_information"]
     assert result["status"] == "no_information" and result["answer"] == nodes.NO_INFORMATION and rag["generations"] == []
 
 
@@ -84,7 +84,7 @@ def test_the_edges_are_conditions_on_the_state():
     assert agent_graph.route_after_question({"question": "q"}) == "search" and agent_graph.route_after_question({"error": "e"}) == "stop"
     assert agent_graph.route_after_retrieval({"context": [FRAGMENT]}) == "answer" and agent_graph.route_after_retrieval({"context": []}) == "nothing_found"
     drawn = {(edge.source, edge.target, edge.conditional) for edge in agent_graph.GRAPH.get_graph().edges}
-    assert {("receive_question", "retrieve", True), ("receive_question", "__end__", True), ("retrieve", "generate_answer", True), ("retrieve", "no_information", True)} <= drawn
+    assert {("receive_question", "choose_sources", True), ("receive_question", "__end__", True), ("choose_sources", "retrieve", True), ("retrieve", "generate_answer", True), ("retrieve", "no_information", True)} <= drawn
 
 
 def test_no_node_writes_its_own_search_or_generation():
@@ -142,9 +142,9 @@ def test_the_trace_is_saved_and_says_what_ran_in_order_and_what_each_node_produc
     result = trace.run_agent("¿Pregunta ficticia?", folder=tmp_path)
     saved = trace.read_trace(result["run_id"], folder=tmp_path)
     assert saved == result and saved["question"] == "¿Pregunta ficticia?" and saved["started_at"]
-    assert [step["order"] for step in saved["steps"]] == [1, 2, 3] and all(step["error"] is None and step["seconds"] >= 0 for step in saved["steps"])
-    assert saved["steps"][1]["produced"] == {"context": [{"source_document": "pricing-model", "section": "Formación corporativa", "chunk_index": 2, "text": "Texto ficticio."}]}
-    assert saved["steps"][2]["produced"] == {"answer": "SALIDA DEL MODELO"}
+    assert [step["order"] for step in saved["steps"]] == [1, 2, 3, 4] and all(step["error"] is None and step["seconds"] >= 0 for step in saved["steps"])
+    assert saved["steps"][2]["produced"] == {"context": [{"source_document": "pricing-model", "section": "Formación corporativa", "chunk_index": 2, "text": "Texto ficticio."}]}
+    assert saved["steps"][3]["produced"] == {"answer": "SALIDA DEL MODELO"}
     path = tmp_path / f"{result['run_id']}.json"
     assert stat.S_IMODE(path.stat().st_mode) == 0o600 and list(tmp_path.glob("*.tmp")) == []
 
@@ -167,7 +167,7 @@ def test_a_node_that_fails_leaves_a_trace_with_where_and_why_and_no_internal_det
         trace.run_agent("¿Pregunta ficticia?", folder=tmp_path)
     saved = trace.read_trace(failure.value.run_id, folder=tmp_path)
     assert failure.value.node == "generate_answer" and saved["status"] == "failed" and saved["answer"] is None
-    assert ran(saved) == ["receive_question", "retrieve", "generate_answer"] and saved["steps"][-1]["error"] == saved["error"] == kept
+    assert ran(saved) == ["receive_question", "choose_sources", "retrieve", "generate_answer"] and saved["steps"][-1]["error"] == saved["error"] == kept
     assert "clave-secreta" not in json.dumps(saved) and "clave-secreta" not in str(failure.value)
 
 
@@ -194,7 +194,7 @@ def test_the_command_line_runs_and_shows_a_trace(rag, tmp_path, monkeypatch, cap
     monkeypatch.setenv("AGENT_TRACE_DIR", str(tmp_path))
     assert main(["¿Pregunta ficticia?"]) == 0
     out, err = capsys.readouterr()
-    assert out == "SALIDA DEL MODELO\n" and "receive_question -> retrieve -> generate_answer" in err
+    assert out == "SALIDA DEL MODELO\n" and "receive_question -> choose_sources -> retrieve -> generate_answer" in err
     run_id = next(tmp_path.glob("*.json")).stem
     assert main(["--show", run_id]) == 0 and json.loads(capsys.readouterr().out)["run_id"] == run_id
     assert main(["--show", "0" * 32]) == 1
@@ -208,10 +208,10 @@ def test_the_command_line_runs_and_shows_a_trace(rag, tmp_path, monkeypatch, cap
 def test_the_state_is_saved_after_every_step_and_can_be_inspected_later(rag, tmp_path):
     result = trace.run_agent("  ¿Pregunta ficticia?  ", folder=tmp_path)
     saved = trace.checkpoints(result["run_id"], folder=tmp_path)  # read back from disk
-    assert [item["next"] for item in saved] == [["__start__"], ["receive_question"], ["retrieve"], ["generate_answer"], []]
+    assert [item["next"] for item in saved] == [["__start__"], ["receive_question"], ["choose_sources"], ["retrieve"], ["generate_answer"], []]
     assert saved[1]["state"] == {"question": "  ¿Pregunta ficticia?  "} and saved[2]["state"] == {"question": "¿Pregunta ficticia?"}
-    assert saved[3]["state"]["context"][0]["source_document"] == "pricing-model" and "answer" not in saved[3]["state"]
-    assert saved[4]["state"]["answer"] == "SALIDA DEL MODELO" and all(item["saved_at"] for item in saved)
+    assert saved[4]["state"]["context"][0]["source_document"] == "pricing-model" and "answer" not in saved[4]["state"]
+    assert saved[5]["state"]["answer"] == "SALIDA DEL MODELO" and all(item["saved_at"] for item in saved)
     assert stat.S_IMODE((tmp_path / trace.CHECKPOINTS_FILE).stat().st_mode) == 0o600
     assert len(rag["searches"]) == 1  # looking does not run anything
 
@@ -230,7 +230,7 @@ def test_a_failed_run_is_resumed_from_where_it_stopped(rag, tmp_path, monkeypatc
     result = trace.resume_agent(run_id, folder=tmp_path)
     assert result["status"] == "answered" and result["answer"] == "SALIDA DEL MODELO" and result["error"] is None and result["run_id"] == run_id
     assert len(rag["searches"]) == 1 and rag["generations"] == [("¿Pregunta ficticia?", [FRAGMENT])]  # retrieve was NOT repeated
-    assert ran(result) == ["receive_question", "retrieve", "generate_answer", "generate_answer"] and result["steps"][2]["error"] and len(result["resumed_at"]) == 1
+    assert ran(result) == ["receive_question", "choose_sources", "retrieve", "generate_answer", "generate_answer"] and result["steps"][3]["error"] and len(result["resumed_at"]) == 1
     assert trace.read_trace(run_id, folder=tmp_path) == result
     with pytest.raises(ValueError, match="nothing left to do"):
         trace.resume_agent(run_id, folder=tmp_path)
@@ -284,8 +284,8 @@ def test_the_graph_works_with_the_real_functions_of_the_rag(tmp_path, monkeypatc
     assert rag.setup(client=database) == 13
 
     found = trace.run_agent("¿Cuánto cuesta un programa de formación de 8 semanas?", folder=tmp_path)
-    assert found["status"] == "answered" and ran(found) == ["receive_question", "retrieve", "generate_answer"]
-    fragments = found["steps"][1]["produced"]["context"]
+    assert found["status"] == "answered" and ran(found) == ["receive_question", "choose_sources", "retrieve", "generate_answer"]
+    fragments = found["steps"][2]["produced"]["context"]
     assert 0 < len(fragments) <= 5 and all(item["source_document"] and item["section"] and item["text"] for item in fragments)
     assert len(asked) == 1 and all(item["text"] in asked[0] for item in fragments)  # the model got exactly what retrieve found
 

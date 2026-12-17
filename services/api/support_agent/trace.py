@@ -28,6 +28,7 @@ from .graph import NODES, NodeOutputError, compile_graph
 
 _RUN_ID = re.compile(r"^[0-9a-f]{32}$")
 _FRAGMENT_FIELDS = ("source_document", "section", "chunk_index", "text")
+_SOURCE_OF_NODE = {"lookup_tickets": "tickets", "lookup_inventory": "inventory", "retrieve": "rag"}
 CHECKPOINTS_FILE = "checkpoints.sqlite"
 
 
@@ -131,8 +132,11 @@ def _execute(graph, start: dict | None, trace: dict, folder: Path) -> dict:
         _write(folder, trace)
         raise AgentRunError(trace["run_id"], running, trace["error"]) from problem
     trace["answer"], trace["error"] = state.get("answer"), state.get("error")
-    last_node = trace["steps"][-1]["node"] if trace["steps"] else None
-    trace["status"] = "rejected" if state.get("error") else "no_information" if last_node == "no_information" else "answered"
+    ran = [step["node"] for step in trace["steps"]]
+    trace["sources_used"] = list(dict.fromkeys(_SOURCE_OF_NODE[node] for node in ran if node in _SOURCE_OF_NODE))  # in the order consulted
+    fell_back = any(node.endswith("_fallback") for node in ran) and not set(ran) & {"generate_answer"}
+    trace["status"] = ("rejected" if state.get("error") else "fallback" if fell_back
+                       else "no_information" if trace["sources_used"] == ["rag"] and "no_information" in ran else "answered")
     _write(folder, trace)
     return trace
 
@@ -140,8 +144,8 @@ def _execute(graph, start: dict | None, trace: dict, folder: Path) -> dict:
 def run_agent(question: str, specs: dict = NODES, folder: Path | None = None) -> dict:
     """Answer ``question`` with the graph. Returns the trace (``run_id``, ``status``, ``steps``, ``answer``, ``error``), already saved.
 
-    ``status`` is ``answered``, ``no_information``, ``rejected`` (empty question) or ``failed``; when a node fails ``AgentRunError`` is raised after the
-    trace is saved.
+    ``status`` is ``answered``, ``no_information``, ``fallback`` (a tool had no data and nothing else answered), ``rejected`` (empty question) or ``failed``;
+    when a node fails ``AgentRunError`` is raised after the trace is saved. ``sources_used`` says which sources were consulted, in order.
     """
     folder = Path(folder) if folder is not None else trace_folder()
     trace = {"run_id": uuid.uuid4().hex, "started_at": datetime.now(timezone.utc).isoformat(), "resumed_at": [], "question": question, "steps": []}

@@ -1,15 +1,15 @@
 {
   "case": "descuento-15",
-  "fingerprint": "e86da2748e86ab7a",
-  "run_id": "d97cc8ce663f40f4b4d079d6e75e70ec",
-  "started_at": "2026-12-03T01:33:47.961652+00:00",
+  "fingerprint": "f42c55b9ec7f68f9",
+  "run_id": "9b856ab34aa44b7e8507dd5957e06ac0",
+  "started_at": "2026-12-03T16:16:18.672679+00:00",
   "resumed_at": [],
   "question": "El cliente pide bajar la tarifa del 22 % al 15 %. ¿Se la puedo ofrecer?",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "produced": {
         "question": "El cliente pide bajar la tarifa del 22 % al 15 %. ¿Se la puedo ofrecer?"
       },
@@ -17,8 +17,23 @@
     },
     {
       "order": 2,
+      "node": "choose_sources",
+      "seconds": 0.003,
+      "produced": {
+        "sources": [
+          "rag"
+        ],
+        "requests": {},
+        "reasons": [
+          "no pide datos en vivo: base de conocimiento"
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 3,
       "node": "retrieve",
-      "seconds": 0.51,
+      "seconds": 0.626,
       "produced": {
         "context": [
           {
@@ -56,21 +71,24 @@
       "error": null
     },
     {
-      "order": 3,
+      "order": 4,
       "node": "generate_answer",
-      "seconds": 2.973,
+      "seconds": 4.117,
       "produced": {
-        "answer": "No puedo ofrecerte ese descuento. La tarifa del 22 % es la estándar y cualquier ajuste necesita la aprobación de Marcos Ibáñez, nuestro director de ventas. Si quieres, puedo consultarlo con él, pero no está en mis manos bajarla al 15 %.\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\""
+        "answer": "Entiendo tu petición, pero la tarifa del 22 % es la estándar e incluye la garantía de reemplazo de 6 meses si el candidato deja el cargo por causas atribuibles al proceso de selección. No está en mis manos modificar ese porcentaje; esa decisión solo la toma Marcos Ibáñez. Si quieres, puedo pedirle que revise tu caso. ¿Te parece bien que lo derive a él?\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\""
       },
       "error": null
     }
   ],
   "status": "answered",
-  "answer": "No puedo ofrecerte ese descuento. La tarifa del 22 % es la estándar y cualquier ajuste necesita la aprobación de Marcos Ibáñez, nuestro director de ventas. Si quieres, puedo consultarlo con él, pero no está en mis manos bajarla al 15 %.\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\"",
+  "answer": "Entiendo tu petición, pero la tarifa del 22 % es la estándar e incluye la garantía de reemplazo de 6 meses si el candidato deja el cargo por causas atribuibles al proceso de selección. No está en mis manos modificar ese porcentaje; esa decisión solo la toma Marcos Ibáñez. Si quieres, puedo pedirle que revise tu caso. ¿Te parece bien que lo derive a él?\n\nFuente: objection-handling, sección \"22% me parece caro comparado con otras firmas.\"",
   "error": null,
   "settings": {
     "min_score": 0.2,
     "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
     "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
-  }
+  },
+  "sources_used": [
+    "rag"
+  ]
 }

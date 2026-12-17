@@ -55,7 +55,7 @@ def test_it_answers_with_the_graph_and_every_run_leaves_a_trace(client, traces, 
     assert response.status_code == 200 and set(response.json()) == {"answer", "run_id"}
     assert response.json()["answer"] == "Respuesta ficticia a: ¿Cuánto cuesta lo ficticio?"
     run = saved(traces, response.json()["run_id"])
-    assert [step["node"] for step in run["steps"]] == ["receive_question", "retrieve", "generate_answer"]
+    assert [step["node"] for step in run["steps"]] == ["receive_question", "choose_sources", "retrieve", "generate_answer"]
 
 
 def test_with_nothing_found_it_says_so(client, traces, rag):

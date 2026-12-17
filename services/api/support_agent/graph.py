@@ -4,13 +4,15 @@
 
     START -> receive_question --(empty)--> END
                    |
-                (question)
-                   v
-               retrieve --(nothing found)--> no_information -> END
-                   |
-              (context found)
-                   v
-            generate_answer -> END
+             choose_sources --> lookup_tickets --(no data)--> ticket_fallback
+                   |                  |
+                   |            lookup_inventory --(no data)--> inventory_fallback
+                   |                  |
+                   +----------->  retrieve --> generate_answer | no_information
+                                      |
+                               compose_answer (only when a tool was used) -> END
+
+Each source is visited only if ``choose_sources`` asked for it, in this order: tickets, inventory, knowledge base.
 
 ``compile_graph()`` fails, at build time, on structural mistakes. LangGraph already refuses an edge to a node that does not exist and a graph with no entry,
 but it compiles without complaint a node nobody reaches, a node with no way out and a node that writes a field the state does not have: those are checked here.
@@ -44,9 +46,15 @@ class NodeSpec:
 
 NODES: dict[str, NodeSpec] = {
     "receive_question": NodeSpec(nodes.receive_question, frozenset({"question", "error"})),
+    "choose_sources": NodeSpec(nodes.choose_sources, frozenset({"sources", "requests", "reasons"})),
+    "lookup_tickets": NodeSpec(nodes.lookup_tickets, frozenset({"tickets"})),
+    "ticket_fallback": NodeSpec(nodes.ticket_fallback, frozenset({"tickets"})),
+    "lookup_inventory": NodeSpec(nodes.lookup_inventory, frozenset({"inventory"})),
+    "inventory_fallback": NodeSpec(nodes.inventory_fallback, frozenset({"inventory"})),
     "retrieve": NodeSpec(nodes.retrieve, frozenset({"context"})),
     "generate_answer": NodeSpec(nodes.generate_answer, frozenset({"answer"})),
     "no_information": NodeSpec(nodes.no_information, frozenset({"answer"})),
+    "compose_answer": NodeSpec(nodes.compose_answer, frozenset({"answer"})),
 }
 
 
@@ -54,8 +62,34 @@ def route_after_question(state: AgentState) -> str:
     return "stop" if state.get("error") else "search"
 
 
+def next_source(state: AgentState) -> str:
+    """The first source still to be consulted; when none is left, put the answer together."""
+    wanted = state.get("sources", [])
+    if "tickets" in wanted and "tickets" not in state:
+        return "tickets"
+    if "inventory" in wanted and "inventory" not in state:
+        return "inventory"
+    if "rag" in wanted and "context" not in state:
+        return "rag"
+    return "compose"
+
+
+def route_after_tickets(state: AgentState) -> str:
+    """To the fallback when there is no data to show; if not, on to the next source."""
+    return next_source(state) if state["tickets"]["outcome"] == "found" else "fallback"
+
+
+def route_after_inventory(state: AgentState) -> str:
+    return next_source(state) if state["inventory"]["outcome"] == "found" else "fallback"
+
+
 def route_after_retrieval(state: AgentState) -> str:
     return "answer" if state.get("context") else "nothing_found"
+
+
+def route_after_answer(state: AgentState) -> str:
+    """With only the knowledge base the answer is already complete."""
+    return "done" if state.get("sources") == ["rag"] else "compose"
 
 
 def _checked(name: str, spec: NodeSpec) -> Callable[[AgentState], AgentState]:
@@ -76,11 +110,20 @@ def build_graph(specs: dict[str, NodeSpec] = NODES) -> StateGraph:
     builder = StateGraph(AgentState)
     for name, spec in specs.items():
         builder.add_node(name, _checked(name, spec))
+    onwards = {"tickets": "lookup_tickets", "inventory": "lookup_inventory", "rag": "retrieve", "compose": "compose_answer"}
+    after_tickets = {key: node for key, node in onwards.items() if key != "tickets"}
+    after_inventory = {"rag": "retrieve", "compose": "compose_answer"}
     builder.add_edge(START, "receive_question")
-    builder.add_conditional_edges("receive_question", route_after_question, {"search": "retrieve", "stop": END})
+    builder.add_conditional_edges("receive_question", route_after_question, {"search": "choose_sources", "stop": END})
+    builder.add_conditional_edges("choose_sources", next_source, {key: onwards[key] for key in ("tickets", "inventory", "rag")})
+    builder.add_conditional_edges("lookup_tickets", route_after_tickets, {**after_tickets, "fallback": "ticket_fallback"})
+    builder.add_conditional_edges("ticket_fallback", next_source, after_tickets)
+    builder.add_conditional_edges("lookup_inventory", route_after_inventory, {**after_inventory, "fallback": "inventory_fallback"})
+    builder.add_conditional_edges("inventory_fallback", next_source, after_inventory)
     builder.add_conditional_edges("retrieve", route_after_retrieval, {"answer": "generate_answer", "nothing_found": "no_information"})
-    builder.add_edge("generate_answer", END)
-    builder.add_edge("no_information", END)
+    builder.add_conditional_edges("generate_answer", route_after_answer, {"done": END, "compose": "compose_answer"})
+    builder.add_conditional_edges("no_information", route_after_answer, {"done": END, "compose": "compose_answer"})
+    builder.add_edge("compose_answer", END)
     return builder
 
 

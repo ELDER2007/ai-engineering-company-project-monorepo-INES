@@ -6,7 +6,12 @@ from typing import TypedDict, get_origin, get_type_hints
 
 
 class AgentState(TypedDict, total=False):
-    question: str  # what the salesperson asked, as received_question() leaves it
+    question: str  # what the person asked, as receive_question() leaves it
+    sources: list[str]  # which sources it needs, in order: "tickets", "inventory", "rag"
+    requests: dict  # the input of each tool
+    reasons: list[str]  # why those sources, to be read in the trace
+    tickets: dict  # what the ticket tool answered (TicketResult)
+    inventory: dict  # what the inventory tool answered (InventoryResult)
     context: list[dict]  # what retrieve() found (payloads of the knowledge base); empty when nothing is close enough
     answer: str  # the final answer
     error: str  # why the question cannot be processed (an empty question); no answer then
