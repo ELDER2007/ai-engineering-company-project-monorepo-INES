@@ -196,7 +196,7 @@ Later, one draft was generated from the backoffice against Supabase (request-2):
 ### Limits of part 2
 
 - Optional knowledge base (RAG): not used. It lives in another branch that is not merged; the rules of the guidelines are written in the writer's instructions instead.
-- The drafting is also a background task of the API process: a restart cuts it (the ticket says so and can be drafted again). A model failure keeps the ticket where it was, with the reason, and can be retried.
+- The drafting is also a background task of the API process: a restart cuts it (the ticket says so and can be drafted again). A model failure keeps the ticket where it was, with the reason, and can be retried; if it was a new try on a ticket that already had drafts, those drafts, their evaluations and their handoff are put back.
 - The draft is a first one: it gives no prices unless the RFP states them, and leaves what is unknown as pending, on purpose.
 - The reference check by the model only runs when the text mentions references or past work; a name written in another way is not seen.
 - The readability scores of a section with fewer than 100 words are not available (the library needs 100): the sentence lengths decide.

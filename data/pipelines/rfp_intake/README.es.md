@@ -196,7 +196,7 @@ Después se generó un borrador desde el backoffice contra Supabase (request-2):
 ### Límites de la parte 2
 
 - Base de conocimiento opcional (RAG): no se usa. Está en otra rama que no está fusionada; las reglas de los lineamientos van escritas en las instrucciones del redactor.
-- La redacción también es una tarea en segundo plano del proceso de la API: un reinicio la corta (el ticket lo dice y se puede volver a redactar). Un fallo del modelo deja el ticket donde estaba, con el motivo, y se puede reintentar.
+- La redacción también es una tarea en segundo plano del proceso de la API: un reinicio la corta (el ticket lo dice y se puede volver a redactar). Un fallo del modelo deja el ticket donde estaba, con el motivo, y se puede reintentar; si era un nuevo intento sobre un ticket que ya tenía borradores, esos borradores, sus evaluaciones y su traspaso vuelven como estaban.
 - El borrador es un primero: no da precios si la RFP no los dice y deja lo que no se sabe como pendiente, a propósito.
 - La comprobación de referencias por el modelo solo corre cuando el texto menciona referencias o trabajos pasados; un nombre escrito de otra forma no se ve.
 - Las puntuaciones de legibilidad de una sección de menos de 100 palabras no existen (la librería pide 100): deciden las longitudes de frase.

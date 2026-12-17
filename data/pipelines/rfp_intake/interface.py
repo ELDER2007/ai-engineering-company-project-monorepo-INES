@@ -107,13 +107,14 @@ def mark_interrupted(engine) -> int:
             .where(Ticket.status == TicketStatus.analizando, Ticket.error.is_(None))
             .values(error="el análisis se interrumpió porque el servidor se reinició", updated_at=utcnow())
         ).rowcount
-        # A drafting is over when its result row exists (a ticket that passed everything stays in `en_evaluación`).
+        # `generando_borrador` is always unfinished (it may still hold the result of an earlier try); a ticket in `en_evaluación`
+        # is unfinished until its result row exists, and finished after that (that is where one that passed everything stays).
         marked += session.exec(
             update(Ticket)
             .where(
-                Ticket.status.in_([TicketStatus.generando_borrador, TicketStatus.en_evaluacion]),
+                (Ticket.status == TicketStatus.generando_borrador)
+                | ((Ticket.status == TicketStatus.en_evaluacion) & Ticket.ticket_id.not_in(select(DraftResult.ticket_id))),
                 Ticket.error.is_(None),
-                Ticket.ticket_id.not_in(select(DraftResult.ticket_id)),
             )
             .values(error="la redacción del borrador se interrumpió porque el servidor se reinició", updated_at=utcnow())
         ).rowcount

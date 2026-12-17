@@ -58,7 +58,7 @@ function Ticket({ ticket, reload }: { ticket: TicketDetail; reload: () => Promis
           className="mt-6"
         />
       )}
-      {ticket.error && !drafting && (
+      {ticket.error && !drafting && ticket.status !== "needs_human_review" && (
         <>
           <ErrorBanner message={`El análisis no pudo terminar (${ticket.error}).`} className="mt-6" />
           <Action label="Volver a analizar" run={() => retryTicket(ticket.ticket_id)} failure="No se pudo volver a analizar." reload={reload} />
@@ -84,6 +84,9 @@ function Ticket({ ticket, reload }: { ticket: TicketDetail; reload: () => Promis
       )}
       {ticket.status === "needs_human_review" && (
         <>
+          {ticket.error && (
+            <ErrorBanner message={`El nuevo intento no pudo terminar (${ticket.error}). Se conserva el borrador anterior.`} className="mt-6" />
+          )}
           <p className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/5 px-4 py-3 text-sm text-slate-200">
             Alguna sección no pasó la evaluación tras varios intentos. Se conserva su último borrador y el motivo para que una persona lo revise.
           </p>
@@ -93,7 +96,7 @@ function Ticket({ ticket, reload }: { ticket: TicketDetail; reload: () => Promis
 
       {analysed && ticket.metadata && ticket.handoff && (
         <>
-          {ticket.sections.some((section) => section.draft_content) && <Drafts sections={ticket.sections} />}
+          {ticket.sections.some((section) => section.draft_content) && <Drafts sections={ticket.sections} stopped={ticket.error !== null} />}
           <p className="mt-6 text-slate-200">{ticket.metadata.overview}</p>
           <SalesSummary requests={ticket.handoff.sales_requests} />
           <NotCovered sentences={ticket.handoff.not_covered} />
@@ -152,18 +155,26 @@ function Action({
   );
 }
 
-function Drafts({ sections }: { sections: DepartmentSection[] }) {
+function Drafts({ sections, stopped }: { sections: DepartmentSection[]; stopped: boolean }) {
   return (
     <>
       <h2 className="mt-8 text-xl font-semibold text-white">Borrador de la propuesta</h2>
       {sections.map((section) => (
-        <Draft key={section.department_id} section={section} />
+        <Draft key={section.department_id} section={section} stopped={stopped} />
       ))}
     </>
   );
 }
 
-function Draft({ section }: { section: DepartmentSection }) {
+/** Where a section is while the ticket is being drafted: each department goes at its own pace. */
+function progressOf(evaluation: NonNullable<DepartmentSection["evaluation"]>, stopped: boolean): string {
+  if (stopped) return `Sin terminar: el proceso se detuvo en el intento ${evaluation.iteration}.`;
+  if (evaluation.overall_pass === true) return `Intento ${evaluation.iteration}: pasó la evaluación. Esperando a que terminen los demás departamentos.`;
+  if (evaluation.overall_pass === false) return `Intento ${evaluation.iteration}: no pasó la evaluación.`;
+  return `Intento ${evaluation.iteration}: evaluando…`;
+}
+
+function Draft({ section, stopped }: { section: DepartmentSection; stopped: boolean }) {
   const evaluation = section.evaluation;
   const inProgress = evaluation?.in_progress === true;
   const review = evaluation?.status === "needs_human_review";
@@ -175,7 +186,7 @@ function Draft({ section }: { section: DepartmentSection }) {
     >
       <h3 className="text-lg font-semibold text-white">{section.department_name}</h3>
       <p className="text-sm font-semibold">
-        {inProgress && <span className="text-cyan-300">Intento {evaluation?.iteration}: evaluando…</span>}
+        {evaluation && inProgress && <span className="text-cyan-300">{progressOf(evaluation, stopped)}</span>}
         {!inProgress && review && (
           <span className="text-amber-300">
             Borrador provisional, necesita revisión humana: no pasó la evaluación en {evaluation?.iterations} intento(s)

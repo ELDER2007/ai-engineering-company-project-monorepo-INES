@@ -347,6 +347,56 @@ describe("RfpTicketDetailPage", () => {
       expect(screen.getByText("Evaluando borrador")).toBeInTheDocument();
     });
 
+    it("says that a department has already passed while the others are still working", async () => {
+      mockGet.mockResolvedValue({
+        ...DONE,
+        status: "en_evaluación",
+        sections: [{ ...DONE.sections[0], draft_content: DRAFT, evaluation: { in_progress: true, ...EVALUATION(true) } }],
+      });
+      render(<RfpTicketDetailPage />);
+
+      const draft = await screen.findByRole("region", { name: "Borrador de Talent Selection Operations" });
+      expect(draft).toHaveTextContent("Intento 1: pasó la evaluación. Esperando a que terminen los demás departamentos.");
+      expect(draft).not.toHaveTextContent("evaluando…");
+    });
+
+    it("says that an attempt did not pass as soon as it is judged", async () => {
+      mockGet.mockResolvedValue({
+        ...DONE,
+        status: "en_evaluación",
+        sections: [{ ...DONE.sections[0], draft_content: DRAFT, evaluation: { in_progress: true, ...EVALUATION(false) } }],
+      });
+      render(<RfpTicketDetailPage />);
+
+      const draft = await screen.findByRole("region", { name: "Borrador de Talent Selection Operations" });
+      expect(draft).toHaveTextContent("Intento 3: no pasó la evaluación.");
+      expect(draft).not.toHaveTextContent("evaluando…");
+    });
+
+    it("does not say it is evaluating when the drafting stopped with an error", async () => {
+      mockGet.mockResolvedValue({
+        ...DONE,
+        status: "en_evaluación",
+        error: "falló el modelo de IA",
+        sections: [{ ...DONE.sections[0], draft_content: DRAFT, evaluation: { in_progress: true, iteration: 2 } }],
+      });
+      render(<RfpTicketDetailPage />);
+
+      const draft = await screen.findByRole("region", { name: "Borrador de Talent Selection Operations" });
+      expect(draft).toHaveTextContent("Sin terminar: el proceso se detuvo en el intento 2.");
+      expect(draft).not.toHaveTextContent("evaluando…");
+    });
+
+    it("says that a new try failed and that the earlier draft is kept", async () => {
+      mockGet.mockResolvedValue({ ...DRAFTED("needs_human_review"), error: "falló el modelo de IA" });
+      render(<RfpTicketDetailPage />);
+
+      expect(await screen.findByText(/El nuevo intento no pudo terminar \(falló el modelo de IA\). Se conserva el borrador anterior./)).toBeInTheDocument();
+      expect(screen.queryByText(/El análisis no pudo terminar/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Volver a analizar" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Volver a generar el borrador" })).toBeInTheDocument();
+    });
+
     it("offers to draft again a drafting that failed and says why", async () => {
       mockGet.mockResolvedValue({ ...DONE, status: "generando_borrador", error: "falló el modelo de IA" });
       render(<RfpTicketDetailPage />);

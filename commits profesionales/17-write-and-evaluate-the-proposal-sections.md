@@ -45,14 +45,14 @@ Dependencies
 - None new
 
 Verification
-- New tests: 46 in the API, 55 in tests/pipelines (rules, writers and
-  evaluators, with compliance failures anchored to briefing rules) and 8 in the
+- New tests: 48 in the API, 55 in tests/pipelines (rules, writers and
+  evaluators, with compliance failures anchored to briefing rules) and 12 in the
   backoffice
-- API tests: 1515 passed, 7 expected failures. The 7 slow Prefect test files,
+- API tests: 1517 passed, 7 expected failures. The 7 slow Prefect test files,
   untouched by this change, were not run again
-- The 46 API tests of this part also pass on a local PostgreSQL 16
+- The 48 API tests of this part also pass on a local PostgreSQL 16
 - tests/pipelines with the root environment: 324 passed, 1 skipped
-- Backoffice: 997 Jest tests, type check and production build pass
+- Backoffice: 1001 Jest tests, type check and production build pass
 - In a real browser, with a local PostgreSQL and a fake model: both statuses of
   the end of the flow, the drafts and their evaluations
 - With the real model (41 requests, on local copies of the tickets): drafts

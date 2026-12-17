@@ -59,8 +59,10 @@ def process_drafting(engine, ticket_id: str, model: Model | None = None, max_ite
     """Draft and evaluate every section of a claimed ticket, and store the outcome. Returns the final status.
 
     It never raises for a failed run (it runs in the background): the reason is stored on the ticket, which keeps its status.
-    Running it again replaces the earlier drafts.
+    Running it again replaces the earlier drafts, but only once it finishes: if it fails, the earlier drafts, their
+    evaluations and their handoff to part 3 are put back.
     """
+    previous = None
     with Session(engine) as session:
         ticket = session.get(Ticket, ticket_id)
         if ticket is None:
@@ -69,6 +71,7 @@ def process_drafting(engine, ticket_id: str, model: Model | None = None, max_ite
             return str(ticket.status)
         handoff = Handoff.model_validate(ticket.handoff)
         for old in session.exec(select(DraftResult).where(DraftResult.ticket_id == ticket_id)).all():
+            previous = old.handoff
             session.delete(old)
         for row in session.exec(select(DepartmentSection).where(DepartmentSection.ticket_id == ticket_id)).all():
             row.draft_content, row.evaluation_results = None, None
@@ -84,16 +87,19 @@ def process_drafting(engine, ticket_id: str, model: Model | None = None, max_ite
             model or llm.complete, max_iterations or response_graph.MAX_ITERATIONS, store
         ).invoke({"handoff": handoff})
     except llm.ModelError as problem:
-        return _fail(engine, ticket_id, f"falló el modelo de IA: {problem}")
+        store.close()
+        return _fail(engine, ticket_id, f"falló el modelo de IA: {problem}", previous)
     except Exception:
         logger.exception("RFP drafting failed for ticket %s", ticket_id)
-        return _fail(engine, ticket_id, "error inesperado al redactar el borrador")
+        store.close()
+        return _fail(engine, ticket_id, "error inesperado al redactar el borrador", previous)
 
     try:
         return _save(engine, ticket_id, handoff, state["sections"], max_iterations or response_graph.MAX_ITERATIONS)
     except Exception:
         logger.exception("RFP drafting could not store the result of ticket %s", ticket_id)
-        return _fail(engine, ticket_id, "no se pudo guardar el borrador")
+        store.close()
+        return _fail(engine, ticket_id, "no se pudo guardar el borrador", previous)
 
 
 class _ProgressStore:
@@ -101,11 +107,18 @@ class _ProgressStore:
     the departments run in parallel threads, hence the lock. A failure here is logged and never stops the drafting."""
 
     def __init__(self, engine, ticket_id: str):
-        self.engine, self.ticket_id, self._lock = engine, ticket_id, threading.Lock()
+        self.engine, self.ticket_id, self._lock, self._closed = engine, ticket_id, threading.Lock(), False
+
+    def close(self) -> None:
+        """The run failed: a branch that is still finishing must not write over what is stored from now on."""
+        with self._lock:
+            self._closed = True
 
     def __call__(self, event: str, department_id: str, payload: dict) -> None:
         try:
             with self._lock, Session(self.engine) as session:
+                if self._closed:
+                    return
                 section = session.exec(
                     select(DepartmentSection).where(DepartmentSection.ticket_id == self.ticket_id, DepartmentSection.department_id == department_id)
                 ).one()
@@ -125,34 +138,45 @@ class _ProgressStore:
             logger.exception("RFP drafting: could not store the progress of ticket %s", self.ticket_id)
 
 
-def _fail(engine, ticket_id: str, reason: str) -> str:
+def _fail(engine, ticket_id: str, reason: str, previous: dict | None) -> str:
+    """Store why the run did not finish. ``previous`` is the handoff of the run before this one, if there was one: a person
+    was waiting to review those drafts, so they come back as they were."""
     logger.warning("RFP ticket %s: the drafting did not finish: %s", ticket_id, reason)
     with Session(engine) as session:
         ticket = session.get(Ticket, ticket_id)
+        if previous:
+            result = DraftHandoff.model_validate(previous)
+            _write_sections(session, ticket_id, result.sections)
+            session.add(DraftResult(ticket_id=ticket_id, handoff=previous))
+            ticket.status = TicketStatus.needs_human_review if result.needs_human_review else TicketStatus.en_evaluacion
         ticket.error, ticket.updated_at = reason[:500], utcnow()
         session.add(ticket)
         session.commit()
         return str(ticket.status)
 
 
+def _write_sections(session: Session, ticket_id: str, sections: list[SectionOutcome]) -> None:
+    for outcome in sections:
+        row = session.exec(
+            select(DepartmentSection).where(DepartmentSection.ticket_id == ticket_id, DepartmentSection.department_id == outcome.department_id)
+        ).one()
+        row.draft_content = outcome.draft_content
+        # The EvaluationResult of the last draft, with how the loop ended next to it.
+        row.evaluation_results = {
+            **outcome.evaluation.model_dump(mode="json"),
+            "status": outcome.status,
+            "iterations": outcome.iterations,
+            "stopped_early": outcome.stopped_early,
+            "history": [found.model_dump(mode="json") for found in outcome.history],
+        }
+        session.add(row)
+
+
 def _save(engine, ticket_id: str, handoff: Handoff, sections: list[SectionOutcome], max_iterations: int) -> str:
     """Sections, ticket status and the handoff to part 3 change together or not at all."""
     with Session(engine) as session:
         ticket = session.get(Ticket, ticket_id)
-        for outcome in sections:
-            row = session.exec(
-                select(DepartmentSection).where(DepartmentSection.ticket_id == ticket_id, DepartmentSection.department_id == outcome.department_id)
-            ).one()
-            row.draft_content = outcome.draft_content
-            # The EvaluationResult of the last draft, with how the loop ended next to it.
-            row.evaluation_results = {
-                **outcome.evaluation.model_dump(mode="json"),
-                "status": outcome.status,
-                "iterations": outcome.iterations,
-                "stopped_early": outcome.stopped_early,
-                "history": [found.model_dump(mode="json") for found in outcome.history],
-            }
-            session.add(row)
+        _write_sections(session, ticket_id, sections)
         review = [outcome.department_id for outcome in sections if outcome.status == "needs_human_review"]
         result = DraftHandoff(
             ticket_id=ticket_id,

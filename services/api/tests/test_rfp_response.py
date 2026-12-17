@@ -492,6 +492,41 @@ def test_drafting_again_replaces_the_earlier_result(engine, analysed):
         assert len(session.exec(select(store.DraftResult)).all()) == 1
 
 
+def test_a_second_try_that_fails_keeps_the_draft_that_was_waiting_for_a_person(engine, analysed):
+    assert draft(engine, analysed, DraftModel({"seleccion": [SELECCION_BAD], "capacitacion": [CAPACITACION_OK]})) == "needs_human_review"
+    before = interface.get_ticket(engine, analysed)
+
+    class DiesHalfway(DraftModel):
+        """Writes new drafts and stops answering when it is time to evaluate them."""
+
+        def __call__(self, system, message):
+            if "relevance evaluator" in system:
+                raise llm.ModelError("the model API answered HTTP 500")
+            return super().__call__(system, message)
+
+    other = {department: [text + "\nUna frase nueva."] for department, text in {"seleccion": SELECCION_OK, "capacitacion": CAPACITACION_OK}.items()}
+    assert draft(engine, analysed, DiesHalfway(other)) == "needs_human_review"
+
+    after = interface.get_ticket(engine, analysed)
+    assert "falló el modelo de IA" in after["error"]
+    assert after["sections"] == before["sections"]  # the drafts and their evaluations, as they were
+    assert after["draft_handoff"] == before["draft_handoff"] and after["drafted"]
+    assert response_interface.ready_for_approval(engine) == [analysed]
+
+    assert draft(engine, analysed, DraftModel(BOTH_OK)) == "en_evaluación"  # and it can still be tried again
+    assert interface.get_ticket(engine, analysed)["error"] is None
+
+
+def test_a_restart_right_after_asking_for_another_try_is_marked(engine, analysed):
+    draft(engine, analysed, DraftModel({"seleccion": [SELECCION_BAD], "capacitacion": [CAPACITACION_OK]}))
+    response_interface.claim_for_drafting(engine, analysed)  # the server stops before the background task begins
+
+    assert interface.mark_interrupted(engine) == 1
+
+    assert "se interrumpió" in interface.get_ticket(engine, analysed)["error"]
+    assert response_interface.claim_for_drafting(engine, analysed)["status"] == "generando_borrador"
+
+
 def test_only_a_ticket_with_a_complete_analysis_can_be_claimed(engine, analysed, tmp_path):
     waiting = interface.create_ticket(engine, "b.pdf", write_pdf(tmp_path / "b.pdf", RFP_LINES).read_bytes(), "tester")
     with pytest.raises(response_interface.NotDraftable):
