@@ -26,6 +26,9 @@ dependencies = [
     "prefect>=3",
     "celery[redis]>=5.5",
     "flower>=2.0",
+    "langgraph>=1.2.25",
+    "markitdown[pdf]>=0.1.10",
+    "py-readability-metrics>=1.4.5",
 ]
 
 [dependency-groups]

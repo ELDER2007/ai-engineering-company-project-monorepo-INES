@@ -28,12 +28,16 @@ from core.logging_config import configure_logging
 from core.schemas import HealthOut
 from incidents.incident_router import router as incident_manager_router
 from incidents.router import router as incidents_router
+from inventory.database import get_engine as get_inventory_engine
 from inventory.database import init_db as init_inventory_db
 from inventory.seeding import seed_local_if_empty
 from profiles import service as profiles_service
 from profiles.router import router as profiles_router
 from reporting.database import init_reporting
 from reporting.router import router as reporting_router
+from rfp.router import init_tables as init_rfp_tables
+from rfp.router import mark_interrupted as mark_interrupted_rfps
+from rfp.router import router as rfp_router
 from routers.inventory import router as inventory_router
 from suppliers.router import router as suppliers_router
 from talent.router import router as talent_router
@@ -58,6 +62,8 @@ async def lifespan(_: FastAPI):
     init_inventory_db()  # SQL tables (Supabase, or the local SQLite fallback); TinyDB is untouched
     seed_local_if_empty()
     init_reporting()  # `reporting` schema (pipeline results); telemetry_events is only ever read
+    init_rfp_tables(get_inventory_engine())  # RFP intake tables, same database as the inventory
+    mark_interrupted_rfps(get_inventory_engine())  # analyses cut by the previous stop must not look as still running
     warm_up_task_queue()  # background, best effort: the API starts and works without Redis
     yield
 
@@ -124,6 +130,7 @@ app.include_router(inventory_router)  # prefix="/inventory" is set on the router
 app.include_router(telemetry_router, prefix="/telemetry")  # public: validates and stores the events
 app.include_router(reporting_router)  # prefix="/reporting" is set on the router itself
 app.include_router(async_tasks_router)  # DEV-55: POST /tasks/pipeline-runs and GET /tasks/{task_id}; Redis is not needed to start
+app.include_router(rfp_router)  # prefix="/rfp" is set on the router itself; admins and managers only
 
 
 @app.get("/health", response_model=HealthOut)
