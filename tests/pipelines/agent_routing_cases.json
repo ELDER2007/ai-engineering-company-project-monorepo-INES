@@ -1,0 +1,38 @@
+{
+  "about": "Questions to compare the two ways of choosing the source of the support agent: rules only, and rules plus the LLM classifier. The expected sources were written BEFORE running either of them; never change one to make a router look better. 'direct' uses the words the rules know; 'reworded' asks the same kind of thing with other words; 'trap' is about the knowledge base but contains a word the rules take for live data; 'mixed' needs more than one source.",
+  "cases": [
+    {"kind": "direct", "question": "¿En qué estado está el ticket NXV-000054?", "sources": ["tickets"]},
+    {"kind": "direct", "question": "¿Cuántos tickets abiertos hay?", "sources": ["tickets"]},
+    {"kind": "direct", "question": "¿Hay stock de portátiles?", "sources": ["inventory"]},
+    {"kind": "direct", "question": "¿Cuántos monitores quedan en Valencia?", "sources": ["inventory"]},
+    {"kind": "direct", "question": "¿Cuánto cuesta un programa de formación de 8 semanas?", "sources": ["rag"]},
+    {"kind": "direct", "question": "¿Qué pasa si la terna no me convence?", "sources": ["rag"]},
+
+    {"kind": "reworded", "question": "¿Sabes si ya arreglaron lo del cliente que no podía acceder al portal?", "sources": ["tickets"]},
+    {"kind": "reworded", "question": "¿Qué problemas de clientes siguen sin solucionar?", "sources": ["tickets"]},
+    {"kind": "reworded", "question": "¿Cuántas averías técnicas tenemos abiertas?", "sources": ["tickets"]},
+    {"kind": "reworded", "question": "¿Tenemos algún aviso de facturación por atender?", "sources": ["tickets"]},
+    {"kind": "reworded", "question": "¿Se nos ha acumulado trabajo en soporte?", "sources": ["tickets"]},
+    {"kind": "reworded", "question": "¿Cuántas cosas nos han reportado que todavía no estén cerradas?", "sources": ["tickets"]},
+    {"kind": "reworded", "question": "¿Nos sobra algún portátil en Miami?", "sources": ["inventory"]},
+    {"kind": "reworded", "question": "¿Andamos cortos de ratones?", "sources": ["inventory"]},
+    {"kind": "reworded", "question": "¿Se nos han terminado los auriculares?", "sources": ["inventory"]},
+    {"kind": "reworded", "question": "¿Cómo estamos de teclados?", "sources": ["inventory"]},
+    {"kind": "reworded", "question": "¿Puedo darle un monitor a alguien que entra el lunes en Valencia?", "sources": ["inventory"]},
+    {"kind": "reworded", "question": "¿Nos hace falta comprar webcams?", "sources": ["inventory"]},
+    {"kind": "reworded", "question": "¿Qué nos llevamos por colocar a un director?", "sources": ["rag"]},
+    {"kind": "reworded", "question": "El cliente dice que somos caros, ¿qué le contesto?", "sources": ["rag"]},
+    {"kind": "reworded", "question": "¿En cuánto le presentamos candidatos a una empresa?", "sources": ["rag"]},
+    {"kind": "reworded", "question": "¿Cubrimos al cliente si la persona contratada renuncia pronto?", "sources": ["rag"]},
+
+    {"kind": "trap", "question": "¿Qué le digo a un prospecto que tuvo un incidente con otra consultora?", "sources": ["rag"]},
+    {"kind": "trap", "question": "¿Cuántas unidades de negocio tiene Nexova?", "sources": ["rag"]},
+    {"kind": "trap", "question": "¿Quedan plazas en el programa de formación?", "sources": ["rag"]},
+
+    {"kind": "mixed", "question": "¿Cómo va el ticket NXV-000054 y qué garantía damos?", "sources": ["tickets", "rag"]},
+    {"kind": "mixed", "question": "¿Hay stock de portátiles y cuál es la tarifa de headhunting?", "sources": ["inventory", "rag"]},
+    {"kind": "mixed", "question": "¿Nos sobra algún portátil y cuánto cobramos por un curso de 8 semanas?", "sources": ["inventory", "rag"]},
+    {"kind": "mixed", "question": "¿Qué problemas de acceso siguen sin solucionar y qué le digo a un cliente que nos ve caros?", "sources": ["tickets", "rag"]},
+    {"kind": "mixed", "question": "¿Andamos cortos de monitores y hay algún ticket abierto?", "sources": ["tickets", "inventory"]}
+  ]
+}

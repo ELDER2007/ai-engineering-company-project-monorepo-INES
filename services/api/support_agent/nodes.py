@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from data.pipelines import rag as pipeline
 
-from . import messages, routing
+from . import llm_router, messages
 from .memory import assess, decisions, policy, store, texts
 from .state import AgentState
 from .tools import inventory, tickets
@@ -67,10 +67,10 @@ def resolve_proposal(state: AgentState) -> AgentState:
 
 
 def choose_sources(state: AgentState) -> AgentState:
-    """Decide which sources the question needs (rules of ``routing.py``). It consults nothing."""
+    """Decide which sources the question needs: the rules of ``routing.py`` or, if it is turned on, ``llm_router.py``. It consults no source."""
     if state.get("user") and policy.worth_assessing(state["question"]):
         return {"sources": ["statement"], "requests": {}, "reasons": ["cuenta algo nuevo o corregido: se evalúa si recordarlo"]}
-    sources, requests, reasons = routing.plan(state["question"])
+    sources, requests, reasons = llm_router.plan(state["question"])
     return {"sources": sources, "requests": requests, "reasons": reasons}
 
 

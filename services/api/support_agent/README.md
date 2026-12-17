@@ -54,6 +54,44 @@ Rules on the words of the question ([`routing.py`](./routing.py)): free, the sam
 `ticket 482`) or words like incidencia ask the ticket tool; stock, existencias or unidades ask the inventory; words of policy next to them add the knowledge
 base; anything else goes to the knowledge base. **Limit:** a way of asking the rules do not foresee goes to the knowledge base.
 
+### LLM classifier (optional)
+
+The rules are fragile against rewording: they only recognise the words they were given. So there is a second router, [`llm_router.py`](./llm_router.py),
+which asks the model which sources are needed. It is **off by default** and is turned on with `AGENT_ROUTER=llm`.
+
+The assessment, with 30 questions written on purpose to put it to the test, their correct source noted before running anything
+([`agent_routing_cases.json`](../../../tests/pipelines/agent_routing_cases.json)):
+
+| Kind of question | Example | Hits of the rules | Hits of the classifier |
+| --- | --- | ---: | ---: |
+| With the expected words | "¿Hay stock de portátiles?" | 6 of 6 | 6 of 6 |
+| Reworded | "¿Andamos cortos de ratones?" | 4 of 16 | 16 of 16 |
+| With a misleading word | "¿Cuántas unidades de negocio tiene Nexova?" | 0 of 3 | 3 of 3 |
+| Needing two sources | "¿Nos sobra algún portátil y cuánto cobramos por un curso de 8 semanas?" | 3 of 5 | 5 of 5 |
+| **Total** | | **13 of 30** | **30 of 30** |
+
+Measured on 2026-12-17 with the real model (`deepseek-v4-flash`, from 4Geeks). The classifier took a median of 2.1 seconds per question (0.7 to 9.4).
+
+**How to read it:** these are 30 questions, written for this project, loaded with hard cases and measured in a single pass. It shows that the classifier solves the
+rewordings that break the rules; it does not mean it will get 100 % of the team's real questions right. Only the choice of the source is evaluated.
+
+| | Rules | LLM classifier |
+| --- | --- | --- |
+| Understands other ways of asking | No | Yes: it reads what is being asked |
+| Cost per question | None | One more model call |
+| Time per question | Immediate | Waited for up to 10 s |
+| Same result every time | Yes | Not guaranteed |
+| If the model service is down | They keep working | The rules decide, and the trace says so |
+
+The model is trusted with as little as possible: it answers a JSON that is validated, it can only choose among the three sources and the values the tools
+already accept, and the ticket number is always read from the question, so it cannot invent one. If it fails, is slow or answers anything else, the rules decide.
+
+```bash
+uv run python -m support_agent.routing_eval                                  # measure the rules (free)
+uv run --env-file .env python -m support_agent.routing_eval --llm            # measure the classifier too (30 model requests)
+AGENT_ROUTER=llm uv run --env-file .env python -m support_agent "¿Andamos cortos de ratones?"   # use it
+```
+
 ## Tools: live data, read only
 
 | | Tickets | Inventory |
