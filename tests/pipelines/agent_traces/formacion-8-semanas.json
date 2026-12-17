@@ -1,15 +1,15 @@
 {
   "case": "formacion-8-semanas",
   "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "4630df7739a7482d950cdc1c81e9746c",
-  "started_at": "2026-12-03T16:16:02.685562+00:00",
+  "run_id": "a819d3bfbfa44b099774dc83c851af3b",
+  "started_at": "2026-12-04T19:50:02.339804+00:00",
   "resumed_at": [],
   "question": "¿Cuánto cuesta un programa de formación de 8 semanas?",
   "steps": [
     {
       "order": 1,
       "node": "receive_question",
-      "seconds": 0.003,
+      "seconds": 0.002,
       "produced": {
         "question": "¿Cuánto cuesta un programa de formación de 8 semanas?"
       },
@@ -33,7 +33,7 @@
     {
       "order": 3,
       "node": "retrieve",
-      "seconds": 3.727,
+      "seconds": 2.123,
       "produced": {
         "context": [
           {
@@ -67,15 +67,15 @@
     {
       "order": 4,
       "node": "generate_answer",
-      "seconds": 3.938,
+      "seconds": 1.157,
       "produced": {
-        "answer": "El programa de formación de 8 semanas parte desde 6.200 USD para grupos de hasta 15 personas. ¿Te parece bien ese presupuesto o necesitas una cotización para un grupo más grande?\n\nFuente: pricing-model, sección Formación corporativa."
+        "answer": "El programa de formación de 8 semanas tiene un costo desde 6.200 USD para grupos de hasta 15 personas. Incluye diagnóstico inicial, sesiones en vivo y certificado de finalización, en modalidad presencial, virtual o híbrida. Si el grupo supera las 15 personas, necesitamos hacer una cotización personalizada.\n\nFuente: pricing-model, sección Formación corporativa; service-lines, sección Formación corporativa en habilidades blandas y liderazgo."
       },
       "error": null
     }
   ],
   "status": "answered",
-  "answer": "El programa de formación de 8 semanas parte desde 6.200 USD para grupos de hasta 15 personas. ¿Te parece bien ese presupuesto o necesitas una cotización para un grupo más grande?\n\nFuente: pricing-model, sección Formación corporativa.",
+  "answer": "El programa de formación de 8 semanas tiene un costo desde 6.200 USD para grupos de hasta 15 personas. Incluye diagnóstico inicial, sesiones en vivo y certificado de finalización, en modalidad presencial, virtual o híbrida. Si el grupo supera las 15 personas, necesitamos hacer una cotización personalizada.\n\nFuente: pricing-model, sección Formación corporativa; service-lines, sección Formación corporativa en habilidades blandas y liderazgo.",
   "error": null,
   "settings": {
     "min_score": 0.2,

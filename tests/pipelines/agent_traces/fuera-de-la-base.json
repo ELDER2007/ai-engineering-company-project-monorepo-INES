@@ -1,8 +1,8 @@
 {
   "case": "fuera-de-la-base",
   "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "fc67ecee8c7c4495b4dacad38aef9d5d",
-  "started_at": "2026-12-03T16:16:30.482736+00:00",
+  "run_id": "2ad951d2da344030b999d7d6596689a5",
+  "started_at": "2026-12-04T19:55:36.709184+00:00",
   "resumed_at": [],
   "question": "¿Cuál es la capital de Australia?",
   "steps": [
@@ -18,7 +18,7 @@
     {
       "order": 2,
       "node": "choose_sources",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "produced": {
         "sources": [
           "rag"
@@ -33,7 +33,7 @@
     {
       "order": 3,
       "node": "retrieve",
-      "seconds": 1.368,
+      "seconds": 3.571,
       "produced": {
         "context": []
       },
@@ -42,7 +42,7 @@
     {
       "order": 4,
       "node": "no_information",
-      "seconds": 0.003,
+      "seconds": 0.004,
       "produced": {
         "answer": "No tengo información sobre eso en la base de conocimiento de Nexova."
       },

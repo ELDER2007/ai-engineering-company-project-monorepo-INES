@@ -1,8 +1,8 @@
 {
   "case": "plazo-gerente",
   "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "41ba83dc77ea4cee8d34083046ea1303",
-  "started_at": "2026-12-03T16:16:25.446470+00:00",
+  "run_id": "38fc0bb6054641bfa02d34bd7fa96044",
+  "started_at": "2026-12-04T19:55:47.462313+00:00",
   "resumed_at": [],
   "question": "¿Cuánto tardáis en encontrar un gerente?",
   "steps": [
@@ -33,7 +33,7 @@
     {
       "order": 3,
       "node": "retrieve",
-      "seconds": 0.589,
+      "seconds": 2.433,
       "produced": {
         "context": [
           {
@@ -73,15 +73,15 @@
     {
       "order": 4,
       "node": "generate_answer",
-      "seconds": 2.415,
+      "seconds": 3.37,
       "produced": {
-        "answer": "Para un perfil gerencial, el tiempo promedio de entrega es de 6 semanas desde el briefing hasta la terna final, que suele incluir de 3 a 4 candidatos. Es un promedio basado en búsquedas anteriores exitosas, no una garantía contractual a menos que el contrato lo especifique.\n\nFuente: hiring-process-sla, sección Tiempos de entrega comprometidos por tipo de búsqueda."
+        "answer": "Para un perfil gerencial (director o gerente), el tiempo promedio de entrega es de 6 semanas desde el briefing hasta la terna final, que incluye de 3 a 4 candidatos. Es un promedio basado en búsquedas anteriores exitosas, no una garantía contractual.\n\nFuente: hiring-process-sla, sección \"Tiempos de entrega comprometidos por tipo de búsqueda\"."
       },
       "error": null
     }
   ],
   "status": "answered",
-  "answer": "Para un perfil gerencial, el tiempo promedio de entrega es de 6 semanas desde el briefing hasta la terna final, que suele incluir de 3 a 4 candidatos. Es un promedio basado en búsquedas anteriores exitosas, no una garantía contractual a menos que el contrato lo especifique.\n\nFuente: hiring-process-sla, sección Tiempos de entrega comprometidos por tipo de búsqueda.",
+  "answer": "Para un perfil gerencial (director o gerente), el tiempo promedio de entrega es de 6 semanas desde el briefing hasta la terna final, que incluye de 3 a 4 candidatos. Es un promedio basado en búsquedas anteriores exitosas, no una garantía contractual.\n\nFuente: hiring-process-sla, sección \"Tiempos de entrega comprometidos por tipo de búsqueda\".",
   "error": null,
   "settings": {
     "min_score": 0.2,

@@ -1,8 +1,8 @@
 {
   "case": "tool-y-rag",
   "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "9e83666890cd4c3ab11433a094619682",
-  "started_at": "2026-12-03T16:16:45.180949+00:00",
+  "run_id": "9434cd61039d4e16a88dc07f65f24e5c",
+  "started_at": "2026-12-04T19:56:14.049846+00:00",
   "resumed_at": [],
   "question": "¿Cómo va el ticket NXV-000054 y qué pasa si la terna no me convence?",
   "steps": [
@@ -41,7 +41,7 @@
     {
       "order": 3,
       "node": "lookup_tickets",
-      "seconds": 0.005,
+      "seconds": 0.218,
       "produced": {
         "tickets": {
           "outcome": "found",
@@ -66,7 +66,7 @@
     {
       "order": 4,
       "node": "retrieve",
-      "seconds": 0.608,
+      "seconds": 1.444,
       "produced": {
         "context": [
           {
@@ -106,9 +106,9 @@
     {
       "order": 5,
       "node": "generate_answer",
-      "seconds": 2.785,
+      "seconds": 2.795,
       "produced": {
-        "answer": "Si la terna inicial no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback concreto sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a buscar hasta dar con el indicado.\n\nFuente: objection-handling, sección ¿Qué pasa si no estoy conforme con la terna presentada?"
+        "answer": "Si la terna no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué los candidatos no encajaron.\n\nFuente: objection-handling, sección \"¿Qué pasa si no estoy conforme con la terna presentada?\""
       },
       "error": null
     },
@@ -117,13 +117,13 @@
       "node": "compose_answer",
       "seconds": 0.002,
       "produced": {
-        "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset\n\nSi la terna inicial no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback concreto sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a buscar hasta dar con el indicado.\n\nFuente: objection-handling, sección ¿Qué pasa si no estoy conforme con la terna presentada?"
+        "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset\n\nSi la terna no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué los candidatos no encajaron.\n\nFuente: objection-handling, sección \"¿Qué pasa si no estoy conforme con la terna presentada?\""
       },
       "error": null
     }
   ],
   "status": "answered",
-  "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset\n\nSi la terna inicial no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback concreto sobre por qué no encajaron los candidatos. Así ajustamos el perfil y volvemos a buscar hasta dar con el indicado.\n\nFuente: objection-handling, sección ¿Qué pasa si no estoy conforme con la terna presentada?",
+  "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset\n\nSi la terna no te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos des feedback específico sobre por qué los candidatos no encajaron.\n\nFuente: objection-handling, sección \"¿Qué pasa si no estoy conforme con la terna presentada?\"",
   "error": null,
   "settings": {
     "min_score": 0.2,

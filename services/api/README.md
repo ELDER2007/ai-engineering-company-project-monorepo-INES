@@ -321,6 +321,9 @@ The router only invokes the graph. `422` for an empty question (the graph refuse
 with a generic sentence when a node fails, with the run id in the `X-Agent-Run-Id` header: the trace of that run says which node and why. The graph is
 compiled when the API starts. Every run leaves a trace and checkpoints on the server, which are not deleted automatically.
 
+Ticket questions are answered through the [company tools MCP server](../../mcps/company-tools-mcp/README.md): it needs that server running and the `MCP_*` settings
+([which](./support_agent/README.md)). Without them the agent says it cannot confirm the ticket.
+
 ## Running locally
 
 ```bash
