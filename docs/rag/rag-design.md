@@ -208,11 +208,35 @@ Both use the same `EMBEDDING_MODEL_ID`, so they share one vector space. **If the
 | Distance in Qdrant | **Cosine** (score between -1 and 1; the higher, the more alike). It compares the direction of the vectors, not their length. Qdrant normalises them when storing; the code does not |
 | Collection | `nexova_knowledge` |
 
-### The `min_score` threshold and how it was tuned
+### Chosen similarity thresholds (and how it was tuned)
 
-**`MIN_SCORE = 0.20`.** The `RAG_MIN_SCORE` setting changes it without touching the code. `retrieve()` keeps a result that is **exactly** at the threshold. **The value belongs to this embedding model:** with another one it has to be measured again.
+Qdrant gives each chunk a **similarity score** against the question (cosine: the higher, the more alike). The **threshold** is the lowest score a chunk needs to reach the model that writes the answer.
 
-How it was chosen (2026-12-02), with the best score of each question:
+#### Which thresholds are used
+
+| What for | Threshold | Why | Where it is in the code |
+| --- | --- | --- | --- |
+| Answering questions (API, page and terminal) | **0.20** | Keeps out what is unrelated and lets sales questions through, short ones included | `MIN_SCORE = 0.20` in [`data/pipelines/rag.py`](../../data/pipelines/rag.py) |
+| Measuring Recall@3 | **None** (-1.0, the lowest similarity there is) | Recall@3 measures whether the search **orders** well; a threshold would mix two things. How many correct chunks get over 0.20 is reported separately | `NO_THRESHOLD = -1.0` in [`data/pipelines/rag_eval.py`](../../data/pipelines/rag_eval.py) |
+| Trying another value | Whatever `RAG_MIN_SCORE` says | Allows experiments without touching the code. If it is empty, 0.20 applies | `min_score_setting()` in [`data/pipelines/rag.py`](../../data/pipelines/rag.py) |
+
+#### How it is applied
+
+1. `retrieve()` asks Qdrant for the 5 chunks most similar to the question.
+2. It looks at **each one separately**: with 0.20 or more it stays (exactly 0.20 too) and below that it is dropped.
+3. If none stays, the model is told to answer that there is not enough information.
+
+Three real cases, with the three best scores of each:
+
+| Question | Scores | What happens with 0.20 |
+| --- | --- | --- |
+| "precio formación" | 0.538, 0.295, 0.290 | All three get through |
+| "¿Tenéis oficina en Buenos Aires?" | 0.212, 0.210, 0.197 | Two get through and the third is dropped |
+| "¿Cuál es la capital de Australia?" | 0.116, 0.101, 0.083 | None gets through: "there is no information" |
+
+#### How it was tuned
+
+On 2026-12-02, 30 questions in four groups were measured with the real embedding model, noting the best score of each question:
 
 | Group of questions | How many | Score |
 | --- | ---: | --- |
@@ -221,9 +245,29 @@ How it was chosen (2026-12-02), with the best score of each question:
 | Close to the business with **no answer** in the documents ("¿Cuántos empleados tiene Nexova?") | 6 | 0.212 to 0.561 |
 | Unrelated ("¿Cuál es la capital de Australia?") | 6 | 0.063 to 0.129 |
 
-0.20 is half way between what is unrelated (0.129) and the weakest sales question (0.285). With it the 12 correct chunks get through and the unrelated questions are left with no context.
+There is a gap between the best unrelated question (0.129) and the weakest sales question (0.285). 0.20 was chosen, roughly the middle of that gap, to have margin on both sides.
 
-**What a threshold cannot do:** the close questions with no answer are mixed with the good ones (one reaches 0.561). There the model has to say that there is no information. The sample is small (30 questions): the value is worth revisiting with real questions of the team.
+#### Why 0.20 and not another value
+
+How many questions of each group would keep at least one chunk with other thresholds, calculated from those same scores:
+
+| Threshold | Test (should pass) | Short sales (should pass) | Close, no answer | Unrelated (should not pass) |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.12 | 12 of 12 | 6 of 6 | 6 of 6 | 2 of 6 |
+| **0.20** | **12 of 12** | **6 of 6** | **6 of 6** | **0 of 6** |
+| 0.25 | 12 of 12 | 6 of 6 | 4 of 6 | 0 of 6 |
+| 0.30 | 12 of 12 | 5 of 6 | 2 of 6 | 0 of 6 |
+| 0.40 | 11 of 12 | 2 of 6 | 1 of 6 | 0 of 6 |
+
+- **Lower** (0.12) starts giving context to questions that have nothing to do with the business.
+- **Higher** (0.30) leaves "Es muy caro" (0.285, "it is very expensive") without an answer, which is exactly the objection a salesperson needs answered. With 0.40 one of the test questions is lost too.
+- **0.25** would also work with this sample, but it would leave "Es muy caro" with very little margin (0.035). Margin is preferred: leaving a sales question unanswered is worse than handing the model one chunk too many.
+
+#### Limits
+
+- **A threshold does not catch close questions with no answer:** "¿Cuántos empleados tiene Nexova?" ("how many employees does Nexova have?") reaches 0.561, more than many good questions. There the model has to say that there is no information.
+- **The value belongs to this embedding model.** With another one the scores change and it has to be measured again.
+- **The sample is small** (30 questions): the value is worth revisiting with real questions from the sales team.
 
 ### Text preprocessing before embedding
 

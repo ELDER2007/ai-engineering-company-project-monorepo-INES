@@ -55,6 +55,44 @@ Reglas sobre las palabras de la pregunta ([`routing.py`](./routing.py)): sin cos
 junto a ellas añaden la base de conocimiento; lo demás va a la base de conocimiento. **Límite:** una forma de preguntar que las reglas no prevén va a la base
 de conocimiento.
 
+### Clasificador con LLM (opcional)
+
+Las reglas son frágiles ante reformulaciones: solo reconocen las palabras que se les dieron. Por eso hay un segundo enrutador, [`llm_router.py`](./llm_router.py),
+que le pregunta al modelo qué fuentes hacen falta. Está **apagado por defecto** y se enciende con `AGENT_ROUTER=llm`.
+
+Valoración, con 30 preguntas escritas a propósito para ponerlo a prueba, con su fuente correcta apuntada antes de ejecutar nada
+([`agent_routing_cases.json`](../../../tests/pipelines/agent_routing_cases.json)):
+
+| Tipo de pregunta | Ejemplo | Aciertos de las reglas | Aciertos del clasificador |
+| --- | --- | ---: | ---: |
+| Con las palabras esperadas | "¿Hay stock de portátiles?" | 6 de 6 | 6 de 6 |
+| Reformulada | "¿Andamos cortos de ratones?" | 4 de 16 | 16 de 16 |
+| Con una palabra que engaña | "¿Cuántas unidades de negocio tiene Nexova?" | 0 de 3 | 3 de 3 |
+| Que necesita dos fuentes | "¿Nos sobra algún portátil y cuánto cobramos por un curso de 8 semanas?" | 3 de 5 | 5 de 5 |
+| **Total** | | **13 de 30** | **30 de 30** |
+
+Medido el 2026-12-17 con el modelo real (`deepseek-v4-flash`, de 4Geeks). El clasificador tardó una mediana de 2.1 segundos por pregunta (entre 0.7 y 9.4).
+
+**Cómo leerlo:** son 30 preguntas, escritas para este proyecto, cargadas de casos difíciles y medidas en una sola pasada. Muestra que el clasificador resuelve las
+reformulaciones que rompen las reglas; no significa que vaya a acertar el 100 % con preguntas reales del equipo. Se evalúa solo la elección de la fuente.
+
+| | Reglas | Clasificador con LLM |
+| --- | --- | --- |
+| Entiende otras formas de preguntar | No | Sí: lee lo que se pide |
+| Coste por pregunta | Ninguno | Una llamada más al modelo |
+| Tiempo por pregunta | Inmediato | Se le espera hasta 10 s |
+| Mismo resultado siempre | Sí | No está garantizado |
+| Si el servicio de modelos se cae | Siguen funcionando | Deciden las reglas, y la traza lo dice |
+
+Al modelo se le confía lo mínimo: responde un JSON que se valida, solo puede elegir entre las tres fuentes y los valores que ya aceptan las herramientas, y el
+número de ticket se lee siempre de la pregunta, así que no puede inventarse uno. Si falla, tarda o contesta otra cosa, deciden las reglas.
+
+```bash
+uv run python -m support_agent.routing_eval                                  # medir las reglas (gratis)
+uv run --env-file .env python -m support_agent.routing_eval --llm            # medir también el clasificador (30 peticiones al modelo)
+AGENT_ROUTER=llm uv run --env-file .env python -m support_agent "¿Andamos cortos de ratones?"   # usarlo
+```
+
 ## Herramientas: datos en vivo, solo lectura
 
 | | Tickets | Inventario |

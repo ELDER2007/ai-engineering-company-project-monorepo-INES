@@ -71,49 +71,47 @@ una llamada a una herramienta que escribiría (`update_stock`, `create_product`.
 
 ## Resultados y errores
 
-Una llamada que sale bien devuelve `isError: false` con los datos en `structuredContent`, según el esquema de salida. Un fallo nunca es un «error» genérico:
+Una llamada que sale bien devuelve `isError: false` con los datos en `structuredContent`, según el esquema de salida. Si falla, la respuesta siempre trae un **código** que dice por qué; nunca es un «error» genérico.
 
-### Autenticación: ¿quién eres? HTTP `401`
+### Tabla de códigos de error
 
-| Código | Cuándo |
-| --- | --- |
-| `missing_auth_header` | Falta la cabecera `Authorization` |
-| `invalid_auth_header_format` | No es `Bearer <token>` |
-| `invalid_token` | Token no válido: mal formado, caducado (60 s de margen de reloj), firmado con otra clave, o no se pueden leer las claves del proveedor |
-| `invalid_issuer` | Emitido por otro proveedor |
-| `invalid_audience` | Emitido para otro servicio |
+| Código | Cómo llega | Cuándo ocurre | Qué hacer |
+| --- | --- | --- | --- |
+| **Autenticación: ¿quién eres?** | | | |
+| `missing_auth_header` | HTTP `401` · JSON-RPC `-32001` | Falta la cabecera `Authorization` | Enviar `Authorization: Bearer <token>` |
+| `invalid_auth_header_format` | HTTP `401` · JSON-RPC `-32001` | La cabecera no tiene la forma `Bearer <token>` | Corregir la cabecera |
+| `invalid_token` | HTTP `401` · JSON-RPC `-32001` | Token mal formado, caducado (60 s de margen de reloj) o firmado con otra clave; o no se pueden leer las claves del proveedor | Pedir un token nuevo |
+| `invalid_issuer` | HTTP `401` · JSON-RPC `-32001` | El token lo emitió otro proveedor | Pedir el token al proveedor de `MCP_AUTH_ISSUER` |
+| `invalid_audience` | HTTP `401` · JSON-RPC `-32001` | El token se emitió para otro servicio | Pedir el token con `MCP_RESOURCE_URL` como audiencia |
+| **Autorización: ¿puedes?** | | | |
+| `missing_required_scopes` | HTTP `403` · JSON-RPC `-32003` | El token es válido, pero no tiene el permiso de esa herramienta (`data.required_scope` dice cuál) | Pedir un token con ese permiso. Reintentar con el mismo no sirve |
+| **La petición: ¿está bien hecha?** | | | |
+| `request_too_large` | HTTP `413` | La petición pasa de 1 MB | Enviar menos datos |
+| `unknown_tool` | `isError: true` | No hay ninguna herramienta con ese nombre | Pedir la lista con `tools/list` |
+| `invalid_input` | `isError: true` | Falta un dato o no se acepta (el mensaje dice qué campo) | Corregir ese campo y repetir |
+| **Las reglas de la empresa: ¿se puede hacer?** | | | |
+| `not_found` | `isError: true` | No existe ese ticket o ese producto | Comprobar el id |
+| `conflict` | `isError: true` | El estado del ticket no lo permite (por ejemplo, editar uno resuelto) | Mirar `allowed_transitions` y `editable` con `get_incident` |
+| `read_only` | `isError: true` | Se ha intentado crear, cambiar o borrar algo del inventario | Nada: el inventario solo se consulta. No se ha modificado nada |
+| **Fallos del servidor: no es culpa del cliente** | | | |
+| `upstream_auth` | `isError: true` | La API de la empresa rechaza la cuenta de este servidor | Avisar a quien administra el servidor: revisar `NEXOVA_API_EMAIL` y `NEXOVA_API_PASSWORD` |
+| `upstream_unavailable` | `isError: true` | La API de la empresa no responde, tarda más de 5 s o contesta con un error inesperado | Reintentar más tarde. Si se estaba escribiendo, comprobar antes si llegó a hacerse |
+| `internal_error` | `isError: true` | Algo inesperado falló dentro del servidor; no se dan detalles al cliente | Avisar a quien administra el servidor y mirar su registro |
 
-### Autorización: ¿puedes? HTTP `403`
+### Qué forma tiene la respuesta
 
-| Código | Cuándo |
-| --- | --- |
-| `missing_required_scopes` | Token válido sin el permiso de la herramienta; `data.required_scope` lo nombra |
-
-Ambos llevan la cabecera `WWW-Authenticate` (con `error=`, y `scope=` en un `403`) y un error JSON-RPC, para que un cliente MCP muestre el motivo real:
+**Los `401` y `403`** se rechazan antes de llegar a la herramienta. Llevan la cabecera `WWW-Authenticate` (con `error=`, y `scope=` en un `403`) y un error JSON-RPC, para que un cliente MCP muestre el motivo real:
 
 ```json
 {"jsonrpc": "2.0", "id": 7, "error": {"code": -32003, "message": "missing_required_scopes: this tool needs the permission 'incidents:write', which the token does not carry",
   "data": {"error": "missing_required_scopes", "required_scope": "incidents:write"}}}
 ```
 
-`-32001` es autenticación, `-32003` autorización.
+**Los `isError: true`** son resultados de la herramienta. Su texto es `{"error": código, "message": ...}` (mensajes en inglés o los de la API):
 
-### Validación y el resto: resultado de la herramienta con `isError: true`
-
-El texto del resultado es `{"error": código, "message": ...}` (mensajes en inglés o los de la API):
-
-| Código | Significado |
-| --- | --- |
-| `invalid_input` | Validación: el dato no se acepta (el mensaje dice qué campo) |
-| `read_only` | Intento de cambiar el inventario |
-| `not_found` | No existe ese registro |
-| `conflict` | El estado del ticket no lo permite |
-| `unknown_tool` | No hay ninguna herramienta con ese nombre |
-| `upstream_auth` | La API de la empresa rechaza la cuenta de este servidor |
-| `upstream_unavailable` | La API de la empresa no responde |
-| `internal_error` | Aquí falló algo inesperado; no se dan detalles |
-
-Una petición de más de 1 MB se rechaza con HTTP `413`, `request_too_large`.
+```json
+{"error": "not_found", "message": "Incident not found"}
+```
 
 ## Registro de las llamadas
 

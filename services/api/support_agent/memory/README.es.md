@@ -75,6 +75,13 @@ Se puede responder y seguir en el mismo mensaje («sí. ¿Cuántos tickets hay?�
 
 ## Consolidación, caducidad y limpieza
 
+- **Consolidar** es evitar que haya dos datos sobre lo mismo: no repetir lo que ya se sabe y sustituir lo que se ha corregido.
+- **Limpiar** es sacar de la memoria lo que ya no sirve: lo que nadie usa, o lo que alguien retira porque es falso.
+
+Todo ocurre en [`store.py`](./store.py), con reglas escritas en código. Ningún modelo decide qué se borra.
+
+### Las reglas
+
 | Regla | Qué hace | Por qué |
 | --- | --- | --- |
 | Duplicados | Lo ya anotado (mismas palabras y mismas cifras) no se vuelve a proponer | No acumular repeticiones |
@@ -85,9 +92,64 @@ Se puede responder y seguir en el mismo mensaje («sí. ¿Cuántos tickets hay?�
 
 Elegí caducar por **falta de uso** y no por antigüedad: un procedimiento antiguo que se consulta cada semana sigue siendo útil, y se muestra con su fecha para poder corregirlo. No resumo datos con el modelo: reescribiría sin aprobación lo que una persona aprobó.
 
-Todo lo que sale de la memoria queda en `removals` (qué, por qué, cuándo y con la aprobación de quién). El registro de propuestas no es memoria y no se borra: es la auditoría.
+### Cuándo se ejecuta
 
-Límite: la comparación es por palabras; dos formas muy distintas de decir lo mismo pueden quedar como dos datos.
+**No hay ninguna tarea programada** (ni cron ni proceso nocturno). Cada paso se ejecuta en el momento en que ocurre algo que lo necesita:
+
+| Momento | Qué se ejecuta | Función | ¿Borra algún dato de la memoria? |
+| --- | --- | --- | :---: |
+| Llega un mensaje de una persona | Se buscan los datos que tienen que ver (3 como máximo). Los caducados se saltan, y a los que se entregan se les pone la fecha de hoy como último uso | `recall()` | No |
+| El modelo sugiere recordar algo | Se comprueba si ya se sabe. Si es así, se responde «Eso ya lo tenía anotado» y no se propone | `already_known()` | No |
+| Se crea la propuesta | Se busca a qué dato sustituiría, para avisarlo en la pregunta. También se cierran las propuestas sin respuesta desde hace más de 24 horas | `propose()` | No |
+| La persona contesta pasados 30 minutos | La propuesta se cierra como `discarded_expired`, aunque haya dicho «sí» | `decide()` | No |
+| La persona dice «no» o algo dudoso | Se anota la decisión | `decide()` | No |
+| **La persona dice «sí» o «corrige: …»** | **La limpieza de caducados y la sustitución** (ver abajo) | `decide()` | **Sí** |
+| Alguien ejecuta `--memory` | Se cierran las propuestas sin respuesta desde hace más de 24 horas, antes de enseñar el registro | `history()` | No |
+| Alguien ejecuta `--forget <id> --user <quién>` | Se retira ese dato, en el acto | `withdraw()` | **Sí** |
+
+### Cómo se ejecuta al aprobar
+
+Cuando llega un «sí» o un «corrige: …», `decide()` hace esto, en este orden y **en una sola transacción** (si algo falla a mitad, no se guarda ni se borra nada):
+
+1. Comprueba que la propuesta siga pendiente y sea de esa persona. Si no, termina.
+2. Comprueba que esa persona no haya aprobado ya 10 cambios en las últimas 24 horas. Si los ha hecho, se anota `approved_not_saved_limit` y **no se guarda ni se limpia nada**.
+3. **Limpia:** recorre toda la memoria y elimina cada dato con más de 180 días sin usarse. Cada uno queda anotado en `removals` como `expired`, y la respuesta se lo dice a la persona.
+4. **Comprueba el sitio:** si no viene a sustituir a ningún dato y aun así hay 200, se anota `approved_not_saved_full` y no se guarda. No se borra un dato vigente para hacer hueco.
+5. **Consolida:** si la propuesta sustituía a un dato y ese dato sigue ahí, lo elimina y lo anota en `removals` como `replaced`.
+6. Guarda el dato nuevo, con quién lo aprobó y cuándo. Esa fecha cuenta como su primer uso.
+
+### Cómo se decide cada cosa
+
+- **«Ya lo sé»:** las mismas palabras significativas **y** las mismas cifras que un dato no caducado. Por eso «24 horas» no tapa a «12 horas».
+- **«Habla de lo mismo»:** es del mismo tipo y comparte al menos el 60 % de sus palabras significativas (las comunes a los dos, divididas entre todas). Si hay varios candidatos, se sustituye el más parecido.
+- **«Palabra significativa»:** de 4 letras o más, sin tildes ni mayúsculas, comparando sus seis primeras letras («resuelve» y «resuelven» cuentan igual) y sin contar palabras muy comunes como «cliente», «ticket» o «siempre».
+- **«Lleva 180 días sin usarse»:** han pasado más de 180 días desde `last_used_at`, que se renueva cada vez que `recall()` entrega ese dato.
+
+### Un ejemplo, de principio a fin
+
+| Fecha | Qué pasa | En la memoria queda | En `removals` |
+| --- | --- | --- | --- |
+| 10 de enero | Ana aprueba: «los tickets de nómina de retail se resuelven en **48 horas**» | 48 horas | nada |
+| 3 de marzo | Beto pregunta por ese plazo y el agente se lo dice | 48 horas (último uso: 3 de marzo) | nada |
+| 5 de abril | Ana cuenta que ahora son **24 horas**. El agente pregunta si lo guarda y avisa de que sustituiría a las 48 | **48 horas todavía**: Ana no ha contestado | nada |
+| 5 de abril, 2 minutos después | Ana dice «sí» | 24 horas | 48 horas, `replaced` |
+| 3 de octubre | Han pasado 181 días sin que nadie lo use. Beto pregunta y **ya no se le muestra** | 24 horas, caducado pero **aún no borrado** | 48 horas, `replaced` |
+| 20 de octubre | Carla aprueba otra cosa, sobre accesos de formación. Esa aprobación **dispara la limpieza** | Solo lo de Carla | 48 horas, `replaced`; 24 horas, `expired` |
+
+### Cómo comprobarlo
+
+```bash
+uv run python -m support_agent --memory                    # qué hay, qué se propuso y qué salió (con el motivo)
+python -m pytest tests/pipelines/test_agent_memory.py      # desde la raíz, con el entorno de la API
+```
+
+En [`test_agent_memory.py`](../../../../tests/pipelines/test_agent_memory.py), el apartado *using, consolidating and limiting* prueba la sustitución, los duplicados, el límite, la caducidad, que usar un dato lo mantiene vivo y que un «no» no limpia nada.
+
+### Qué queda registrado y límites
+
+- Todo lo que sale de la memoria queda en `removals`: qué, por qué (`replaced`, `expired` o `withdrawn`), cuándo y con la aprobación de quién. El registro de propuestas no es memoria y no se borra: es la auditoría.
+- Como la limpieza va con las aprobaciones, si nadie aprueba nada durante meses los datos caducados **siguen en el archivo** (y salen en `--memory`), aunque el agente no los use. Lo elegí así para que nada se borre sin que haya una persona delante a quien decírselo.
+- La comparación es por palabras: dos formas muy distintas de decir lo mismo pueden quedar como dos datos.
 
 ## Decisiones de diseño
 

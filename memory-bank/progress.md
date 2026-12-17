@@ -41,6 +41,7 @@ La rama parte de `feature/mcp-oauth-tools` (fusionar antes los PR #43 a #46). Re
 - [x] Batería Python completa desde una copia limpia sin `.env`: 2649 pasan, 18 saltadas, 7 fallos esperados, ninguno falla (ventas sin ejecutar).
 - [x] Commit profesional 14, push y PR #47 (2026-12-05).
 - [x] Repaso final: las reglas ya no bloquean un procedimiento de escalación por mencionar reembolso, garantía o salario de nómina; «sí. Necesito saber…» aprueba y contesta. 255 pruebas del agente y 26 de la API.
+- [x] Sugerencia de la revisión (2026-12-17): documentado con detalle cuándo y cómo se ejecuta la consolidación y la limpieza, en `services/api/support_agent/memory/README.es.md` y `.md`. Solo documentación; `test_agent_memory.py`, 104 pruebas, correctas.
 - [ ] Aprobación y merge (en orden #43 a #47).
 
 ## Servidor MCP con OAuth (2026-12-04, rama `feature/mcp-oauth-tools`)
@@ -61,6 +62,7 @@ La rama parte de `feature/langgraph-external-tools`: fusionar antes los PR #43, 
 - [x] Variables `MCP_*` vacías en `services/api/.env.example` (permiso del desarrollador).
 - [x] Proveedor OAuth real (Auth0, plan gratuito) y prueba en MCP Playground con la URL pública de Codespaces (2026-12-04): evidencias en `mcps/company-tools-mcp/PLAYGROUND.es.md`. De ahí salieron dos ajustes: Auth0 rechaza `resource` y Playground envía vacíos los opcionales.
 - [ ] Guardar y abrir el Pull Request (cuando lo pida el desarrollador); probar el agente contra Auth0 es opcional.
+- [x] Sugerencia de la revisión (2026-12-17): tabla de códigos de error del servidor (15 códigos, con cuándo ocurre cada uno y qué hacer) en `mcps/company-tools-mcp/README.es.md` y `.md`. Solo documentación; 70 pruebas del servidor, correctas.
 - [ ] Entrega (Pull Request propio).
 
 ## Agente con herramientas, parte 2 de 2 (2026-12-03, rama `feature/langgraph-external-tools`)
@@ -81,6 +83,7 @@ La rama parte de `feature/langgraph-agent-base`: fusionar antes los PR #43 y #44
 - [x] Los 9 criterios de "Qué vamos a evaluar" comprobados uno a uno sobre el código (2026-12-03): cumplidos.
 - [x] Commit y subida de la rama (2026-12-04).
 - [x] Pull Request #45 en el repositorio propio, con la etiqueta `langgraph-external-tools`, las dos trazas y el resultado de las evals (2026-12-04).
+- [x] Sugerencia de la revisión (2026-12-17): clasificador con LLM para elegir la fuente, opcional (`AGENT_ROUTER=llm`, apagado por defecto), en `support_agent/llm_router.py`, con las reglas de respaldo. Valoración en `support_agent/README.es.md`. Con el modelo real acierta la fuente en 30 de 30 preguntas (las reglas, en 13). 171 pruebas y evals del agente y 20 del endpoint, correctas; las trazas grabadas siguen vigentes.
 - [ ] Aprobación del tech lead y fusión, en orden: #43, #44 y #45.
 
 ## Agente de soporte con LangGraph, parte 1 de 2 (2026-12-03, rama `feature/langgraph-agent-base`)
@@ -139,6 +142,7 @@ Enunciado: [`Nexova-RAG.md`](../Nexova-RAG.md). La rama parte de `main`.
 - [x] Revisión final punto por punto contra el enunciado y `Nexova-RAG.md` (2026-12-03): 391 pruebas RAG, endpoint y arranque, programador, prueba del CI, 1017 Jest, tipos y ruff, todo correcto.
 - [x] Ensayo desde una descarga limpia de la rama (2026-12-03): instrucciones seguidas paso a paso (pruebas, `setup()`, Recall@3, API, compilación de la página). Corregido: al pasar el límite de 40 peticiones por minuto, `setup()`, la evaluación y la pregunta por terminal esperan y reintentan. 391 pruebas RAG.
 - [x] Imagen Docker construida y probada (2026-12-03, proyecto aparte, desde una descarga limpia): la API arranca, se indexan 13 fragmentos, inicio de sesión y dos preguntas respondidas con los modelos reales; el worker carga. Para el primer usuario hay que rellenar `AUTH_INITIAL_EMAIL` / `AUTH_INITIAL_PASSWORD`.
+- [x] Sugerencia de la revisión (2026-12-17): documentados los umbrales de similitud elegidos (valores, cómo se aplican, cómo se midieron, por qué 0.20 y límites) en `docs/rag/rag-design.es.md` y `.md`, sección 5. Solo documentación; `test_rag_design_doc.py` y `test_rag.py`, 92 pruebas, correctas.
 - [ ] Aprobación del tech lead y fusión (no fusionar antes).
 
 ## Evaluación formal del modelo de ventas (2026-11-27, rama `feature/regression-model-eval`)
