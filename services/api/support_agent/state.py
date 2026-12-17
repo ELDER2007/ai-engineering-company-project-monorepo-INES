@@ -1,4 +1,4 @@
-"""The state that travels between the nodes: only what a node needs to decide or to answer. No conversation history: each question is answered on its own."""
+"""The state that travels between the nodes: only what a node needs to decide or to answer. No conversation history: what lasts between questions is the memory (``memory/``)."""
 
 from __future__ import annotations
 
@@ -15,6 +15,11 @@ class AgentState(TypedDict, total=False):
     context: list[dict]  # what retrieve() found (payloads of the knowledge base); empty when nothing is close enough
     answer: str  # the final answer
     error: str  # why the question cannot be processed (an empty question); no answer then
+    user: str  # who asks. Without it there is no memory: nothing is read, proposed or saved
+    memories: list[dict]  # approved facts related to the question
+    pending: dict  # the proposal this person has not answered yet
+    decision: dict  # how the reply to that proposal was read: {"status": ...}
+    proposal: dict  # what the model suggested to remember, still to be checked and offered
 
 
 # the type each field must have, taken from the state itself: a node that writes something else is stopped (LangGraph itself would not notice)

@@ -1,8 +1,8 @@
 {
   "case": "solo-tool-ticket",
-  "fingerprint": "f42c55b9ec7f68f9",
-  "run_id": "9015dec225844ef8abfee88d589eaa07",
-  "started_at": "2026-12-04T19:55:56.834840+00:00",
+  "fingerprint": "f173850b06065624",
+  "run_id": "684793eb58344db8b6550a6b489bd01d",
+  "started_at": "2026-12-05T18:34:18.207689+00:00",
   "resumed_at": [],
   "question": "¿En qué estado está el ticket NXV-000054?",
   "steps": [
@@ -39,7 +39,7 @@
     {
       "order": 3,
       "node": "lookup_tickets",
-      "seconds": 1.182,
+      "seconds": 0.74,
       "produced": {
         "tickets": {
           "outcome": "found",
@@ -64,7 +64,7 @@
     {
       "order": 4,
       "node": "compose_answer",
-      "seconds": 0.002,
+      "seconds": 0.003,
       "produced": {
         "answer": "Ticket NXV-000054: abierto. Categoría: técnica. Origen: cliente (central). Creado el 2024-01-31, actualizado el 2024-01-31. Asunto: User unable to log in after password reset"
       },

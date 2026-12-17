@@ -2,6 +2,25 @@
 
 # Progress — Nexova
 
+## Memoria del agente, parte 1 de 2 (2026-12-05, rama `feature/agent-memory`)
+
+La rama parte de `feature/mcp-oauth-tools` (fusionar antes los PR #43 a #46). Reglas de la empresa: `memoria-agentes.md`.
+
+- [x] Memoria en SQLite (`services/api/support_agent/memory/`), aparte del RAG; justificación en su README. Sin dependencias nuevas.
+- [x] Propuesta en la misma respuesta (una sola llamada al modelo), reglas de lo prohibido en código, decisión sí/no/corrección registrada, ambiguo se descarta, caducidad, sustitución avisada y límite de 200.
+- [x] Pruebas con los 6 ejemplos del briefing y el modelo sustituido.
+- [x] Consolidación, caducidad (180 días), límite diario, retirada de datos falsos y las 5 decisiones de diseño documentadas.
+- [x] Identidad propia (soporte) para las respuestas con memoria; las instrucciones de ventas del RAG ya no se usan con usuario.
+- [x] Probado con el modelo real (permiso del desarrollador, 2026-12-05): los 3 ejemplos del briefing generan propuesta y los 3 contrarios no; evidencia de los dos ciclos en `memory/EVIDENCE.es.md`.
+- [x] 12 trazas regrabadas: mismos nodos y estados; 48 evaluaciones pasan.
+- [x] README del agente actualizado.
+- [ ] Revisar con el resto del enunciado (evaluación y entrega).
+- [x] Batería Python completa desde una copia limpia sin `.env`: 2649 pasan, 18 saltadas, 7 fallos esperados, ninguno falla (ventas sin ejecutar).
+- [x] Commit profesional 14, push y PR #47 (2026-12-05).
+- [x] Repaso final: las reglas ya no bloquean un procedimiento de escalación por mencionar reembolso, garantía o salario de nómina; «sí. Necesito saber…» aprueba y contesta. 255 pruebas del agente y 26 de la API.
+- [x] Sugerencia de la revisión (2026-12-17): documentado con detalle cuándo y cómo se ejecuta la consolidación y la limpieza, en `services/api/support_agent/memory/README.es.md` y `.md`. Solo documentación; `test_agent_memory.py`, 104 pruebas, correctas.
+- [ ] Aprobación y merge (en orden #43 a #47).
+
 ## Servidor MCP con OAuth (2026-12-04, rama `feature/mcp-oauth-tools`)
 
 La rama parte de `feature/langgraph-external-tools`: fusionar antes los PR #43, #44 y #45.

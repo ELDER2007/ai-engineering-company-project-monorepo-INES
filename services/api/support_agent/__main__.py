@@ -2,6 +2,8 @@
 
     uv run --env-file .env python -m support_agent "¿Cuánto cuesta un programa de formación de 8 semanas?"
     uv run python -m support_agent --show <run id>           # the trace
+    uv run python -m support_agent --memory                  # what is remembered and the record of every proposal
+    uv run python -m support_agent --forget <memory id> --user ana    # take out a fact that turned out to be false (it stays on record)
     uv run python -m support_agent --checkpoints <run id>    # the state saved at every step
     uv run --env-file .env python -m support_agent --resume <run id>    # go on with a run that failed
 """
@@ -12,6 +14,7 @@ import argparse
 import json
 import sys
 
+from .memory import store
 from .trace import AgentRunError, checkpoints, read_trace, resume_agent, run_agent, trace_folder
 
 
@@ -22,7 +25,19 @@ def main(argv: list[str] | None = None) -> int:
     wanted.add_argument("--show", metavar="RUN_ID", help="print the trace of a past run")
     wanted.add_argument("--checkpoints", metavar="RUN_ID", help="print the state saved at every step of a run")
     wanted.add_argument("--resume", metavar="RUN_ID", help="go on with a run that failed, from its last checkpoint")
+    wanted.add_argument("--memory", action="store_true", help="print the approved memories and the record of every proposal")
+    wanted.add_argument("--forget", metavar="MEMORY_ID", help="withdraw a fact from the memory; needs --user, who is recorded")
+    parser.add_argument("--user", default="", help="who asks: turns the memory on and records who approved what (without it there is no memory)")
     arguments = parser.parse_args(argv)
+    if arguments.forget:
+        if not arguments.user or not store.withdraw(arguments.forget, arguments.user):
+            print("ERROR: say who you are with --user and give the id of a fact that is in the memory (see --memory)", file=sys.stderr)
+            return 1
+        print("withdrawn")
+        return 0
+    if arguments.memory:
+        print(json.dumps({"memories": store.memories(), "proposals": store.history(), "removals": store.removals()}, ensure_ascii=False, indent=2))
+        return 0
     looked_up = arguments.show or arguments.checkpoints
     if looked_up:
         try:
@@ -33,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(shown, ensure_ascii=False, indent=2))
         return 0
     try:
-        trace = resume_agent(arguments.resume) if arguments.resume else run_agent(arguments.question)
+        trace = resume_agent(arguments.resume) if arguments.resume else run_agent(arguments.question, user=arguments.user)
     except (OSError, ValueError) as problem:  # nothing to resume
         print(f"ERROR: that run cannot be resumed: {problem}", file=sys.stderr)
         return 1

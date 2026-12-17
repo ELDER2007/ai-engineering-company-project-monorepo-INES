@@ -88,6 +88,12 @@ La sección "Por qué Nexova" de `CONTEXT.md` dice **"12 años de experiencia en
 
 Resuelta el 2026-09-11, confirmada con el usuario: se siguió la estructura del template de 4Geeks [`react-hello-webapp`](https://github.com/4GeeksAcademy/react-hello-webapp) (Vite + React + React Router + patrón de estado global con `useReducer`/Context), reemplazando Bootstrap por Tailwind CSS 4 (`@tailwindcss/vite`) por el requisito explícito del stakeholder. Se subió Vite de la v4 del template a la v5 porque `@tailwindcss/vite` exige Vite ^5. El toolchain vive de forma autocontenida en `uis/website/` (su propio `package.json`/`node_modules`), sin workspace de npm en la raíz — ese wiring con `packages/shared` y `src/` sigue sin resolverse y no bloquea el Hito 1. Detalle completo en `uis/website/README.md`.
 
+## Memoria del agente (2026-12-05)
+
+- SQLite propio (`AGENT_MEMORY_DB`, o `DATA_DIR/agent/memory.sqlite`, o `support_agent/memory_data/`), aparte del RAG, que sigue de solo lectura. Sin dependencias nuevas.
+- Una sola llamada al modelo da la respuesta y `propuesta_memoria`; las reglas, la lectura de la decisión y la escritura son código. Justificación: `services/api/support_agent/memory/README.es.md`.
+- Solo hay memoria con usuario identificado.
+
 ## Próxima decisión técnica pendiente
 
 Ninguna bloqueante para el Hito 1. A futuro: si se reutiliza `src/` o `packages/shared` desde `uis/website/`, decidir cómo se referencia (workspace de npm en la raíz vs. import relativo).

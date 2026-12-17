@@ -141,8 +141,8 @@ def _execute(graph, start: dict | None, trace: dict, folder: Path) -> dict:
     return trace
 
 
-def run_agent(question: str, specs: dict = NODES, folder: Path | None = None) -> dict:
-    """Answer ``question`` with the graph. Returns the trace (``run_id``, ``status``, ``steps``, ``answer``, ``error``), already saved.
+def run_agent(question: str, specs: dict = NODES, folder: Path | None = None, user: str = "") -> dict:
+    """Answer ``question`` with the graph, for ``user`` (without one there is no memory). Returns the trace (``run_id``, ``status``, ``steps``, ``answer``, ``error``), already saved.
 
     ``status`` is ``answered``, ``no_information``, ``fallback`` (a tool had no data and nothing else answered), ``rejected`` (empty question) or ``failed``;
     when a node fails ``AgentRunError`` is raised after the trace is saved. ``sources_used`` says which sources were consulted, in order.
@@ -150,7 +150,7 @@ def run_agent(question: str, specs: dict = NODES, folder: Path | None = None) ->
     folder = Path(folder) if folder is not None else trace_folder()
     trace = {"run_id": uuid.uuid4().hex, "started_at": datetime.now(timezone.utc).isoformat(), "resumed_at": [], "question": question, "steps": []}
     with _agent(folder, specs) as graph:
-        return _execute(graph, {"question": question}, trace, folder)
+        return _execute(graph, {"question": question, **({"user": user} if user else {})}, trace, folder)
 
 
 def resume_agent(run_id: str, specs: dict = NODES, folder: Path | None = None) -> dict:
