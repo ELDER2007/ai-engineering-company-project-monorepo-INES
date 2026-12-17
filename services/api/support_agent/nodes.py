@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from data.pipelines import rag as pipeline
 
-from . import messages, routing
+from . import llm_router, messages
 from .state import AgentState
 from .tools import inventory, tickets
 from .tools.contracts import InventoryQuery, TicketQuery
@@ -26,8 +26,8 @@ def receive_question(state: AgentState) -> AgentState:
 
 
 def choose_sources(state: AgentState) -> AgentState:
-    """Decide which sources the question needs (rules of ``routing.py``). It consults nothing."""
-    sources, requests, reasons = routing.plan(state["question"])
+    """Decide which sources the question needs: the rules of ``routing.py`` or, if it is turned on, ``llm_router.py``. It consults no source."""
+    sources, requests, reasons = llm_router.plan(state["question"])
     return {"sources": sources, "requests": requests, "reasons": reasons}
 
 

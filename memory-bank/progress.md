@@ -20,6 +20,7 @@ La rama parte de `feature/langgraph-agent-base`: fusionar antes los PR #43 y #44
 - [x] Los 9 criterios de "Qué vamos a evaluar" comprobados uno a uno sobre el código (2026-12-03): cumplidos.
 - [x] Commit y subida de la rama (2026-12-04).
 - [x] Pull Request #45 en el repositorio propio, con la etiqueta `langgraph-external-tools`, las dos trazas y el resultado de las evals (2026-12-04).
+- [x] Sugerencia de la revisión (2026-12-17): clasificador con LLM para elegir la fuente, opcional (`AGENT_ROUTER=llm`, apagado por defecto), en `support_agent/llm_router.py`, con las reglas de respaldo. Valoración en `support_agent/README.es.md`. Con el modelo real acierta la fuente en 30 de 30 preguntas (las reglas, en 13). 171 pruebas y evals del agente y 20 del endpoint, correctas; las trazas grabadas siguen vigentes.
 - [ ] Aprobación del tech lead y fusión, en orden: #43, #44 y #45.
 
 ## Agente de soporte con LangGraph, parte 1 de 2 (2026-12-03, rama `feature/langgraph-agent-base`)
