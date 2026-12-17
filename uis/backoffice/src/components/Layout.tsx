@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   BarChart3,
+  BookOpen,
   Boxes,
   ClipboardList,
   FileBarChart,
@@ -30,6 +31,7 @@ const navItems = [
   { href: "/inventory/orders/outbound", label: "Salida de activos", icon: PackageMinus, end: true },
   { href: "/inventory/orders", label: "Historial de órdenes", icon: ScrollText, end: true },
   { href: "/reporting", label: "Desempeño semanal", icon: BarChart3, end: true },
+  { href: "/knowledge", label: "Base de conocimiento", icon: BookOpen, end: true },
   { href: "/account/profile", label: "Mi perfil", icon: UserCircle, end: false },
   { href: "/account/change-password", label: "Cambiar contraseña", icon: KeyRound, end: false },
 ];

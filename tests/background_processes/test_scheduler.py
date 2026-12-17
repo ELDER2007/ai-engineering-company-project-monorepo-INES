@@ -95,8 +95,9 @@ BEFORE_DEV53 = "a915b10"
 
 
 def test_the_uis_are_what_they_were_before_dev53_and_the_api_only_gained_what_it_needs():
-    """Respecting each project: ``uis`` is untouched, and ``api`` differs from main in exactly two things: the named context ``data`` that its reporting
-    module imports (DEV-53) and ``REDIS_URL``, the queue of the asynchronous tasks (DEV-55). The services that were added are exactly the known ones."""
+    """Respecting each project: ``uis`` is untouched, and ``api`` differs from main in exactly three things: the named context ``data`` that its reporting
+    module imports (DEV-53), ``REDIS_URL``, the queue of the asynchronous tasks (DEV-55), and ``QDRANT_URL``, the vector database of the knowledge base
+    (RAG). The services that were added are exactly the known ones."""
     import copy
 
     if shutil.which("git") is None:
@@ -108,9 +109,10 @@ def test_the_uis_are_what_they_were_before_dev53_and_the_api_only_gained_what_it
     expected_api = copy.deepcopy(before["services"]["api"])
     expected_api["build"]["additional_contexts"]["data"] = "./data"
     expected_api["environment"]["REDIS_URL"] = "${REDIS_URL_DOCKER:-redis://redis:6379/0}"
+    expected_api["environment"]["QDRANT_URL"] = "${QDRANT_URL_DOCKER:-http://qdrant:6333}"
     assert COMPOSE["services"]["api"] == expected_api  # nothing else of the api service changed
     assert COMPOSE["services"]["uis"] == before["services"]["uis"]
-    assert COMPOSE["networks"] == before["networks"] and set(COMPOSE["services"]) - set(before["services"]) == {"scheduler", "redis", "worker", "flower"}
+    assert COMPOSE["networks"] == before["networks"] and set(COMPOSE["services"]) - set(before["services"]) == {"scheduler", "redis", "worker", "flower", "qdrant"}
 
 
 def test_the_api_image_carries_the_code_of_the_pipeline_it_imports_and_never_the_data_folders():
@@ -129,7 +131,7 @@ def test_compose_starts_the_app_and_its_task_queue_unless_the_profile_is_asked_f
         assert out.returncode == 0, out.stderr[-400:]
         return set(out.stdout.split())
 
-    default = {"api", "uis", "redis", "worker", "flower"}  # the task queue (DEV-55) starts with the rest
+    default = {"api", "uis", "redis", "worker", "flower", "qdrant"}  # the task queue (DEV-55) and the vector database (RAG) start with the rest
     assert services() == default
     assert services("--profile", "scheduler") == default | {"scheduler"}
 

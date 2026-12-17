@@ -26,6 +26,7 @@ dependencies = [
     "prefect>=3",
     "celery[redis]>=5.5",
     "flower>=2.0",
+    "qdrant-client>=1.20.0",
 ]
 
 [dependency-groups]

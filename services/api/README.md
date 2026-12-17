@@ -9,6 +9,7 @@ Centralized FastAPI backend for Nexova, per [docs/ARCHITECTURE_PROPOSAL.md](../.
 - **`users/`** — Internal accounts (email + password, bcrypt-hashed through `libpass`) with full CRUD, stored in TinyDB.
 - **`profiles/`** — One `Profile` per user (strictly one-to-one through `user_id`, the `User.id`): the **name and the contact data** (`contact_email`, `phone`, `address`) live here, not in `User`. Stored in TinyDB (`profiles/db.json`, gitignored).
 - **`auth/`** — Login (OAuth2 password flow + JWT carrying the user `id`), the `get_current_user` dependency used to protect every other domain, and the password flows: reset by email when it was forgotten, and change while logged in.
+- **`knowledge/`** — Nexova's knowledge base for the sales team (RAG): `POST /knowledge/query` (see [Knowledge base](#knowledge-base-knowledge)).
 - **`inventory/`** — Equipment and materials inventory (Hito 5, spec: [CONTEXT — Hito 5](../../CONTEXT%20—%20Hito%205:%20Gestión-de-Inventario-Backend)). The second store of the app: assets and their inbound/outbound orders live in **PostgreSQL (Supabase)** through SQLModel, while users and sessions stay in TinyDB (see [Inventory](#inventory)).
 - **`reporting/`** — HTTP access to the results of the business data pipeline (`data/pipelines/`): the weekly performance report per office and programme, and the status and manual trigger of its runs. It holds no SQL and no ETL logic: it only calls `data/pipelines/weekly_office_performance/interface.py`. Separate from `telemetry/` (it does not touch `GET /telemetry/report`). See [Reporting](#reporting).
 - **`suppliers/`** — Supplier directory ("Directorio de Proveedores", Patricia Solís / Nexova). Replaces the HR spreadsheet with a [TinyDB](https://tinydb.readthedocs.io/)-backed store, seeded on startup with the 15 suppliers from [`suppliers/seed_data.py`](./suppliers/seed_data.py) (spec: [CONTEXT-suppliers.md](./suppliers/CONTEXT-suppliers.md)). Pydantic (`suppliers/schemas.py`) rejects with `422` any missing `country`, a `status` outside `active`/`suspended`, empty `categories`, or a `currency` that doesn't match the country (Spain→EUR, USA→USD). Suspending (not deleting) is the preferred way to retire a supplier.
@@ -287,6 +288,24 @@ All endpoints below need a session (see above) except `POST /auth/login`, `POST 
 | `GET` | `/health` | Public liveness check. |
 
 Interactive docs (Swagger UI) are available at `/docs` when the server is running; use *Authorize* there with your email (in the *username* box) and password to try the protected routes.
+
+## Knowledge base (`knowledge/`)
+
+`POST /knowledge/query` answers a question of a salesperson in natural language. HTTP only: the router calls `query()` of [`data/pipelines/rag.py`](../../data/pipelines/rag.py) and holds no search or generation of its own. Design: [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).
+
+```text
+POST /knowledge/query          Authorization: Bearer <token>
+{ "question": "..." }       ->  200 { "answer": "..." }
+```
+
+- **Session:** like every other domain, it needs a signed-in user (any role). The statement does not ask for it; it follows the rule of this API.
+- **The request** is only `question` (1 to 2,000 characters, spaces trimmed). Anything else is a `422`, which never echoes what was sent.
+- **The answer** is only the text the model wrote. No fragment, list or similarity score ever reaches the client. The server log records which fragments were found and their scores, never the question.
+- **`503`** when it cannot answer: not set up, not indexed, or Qdrant or a model unreachable. The client gets a generic sentence; the reason is in the log.
+
+**It answers `503` until it is set up:** it needs the access to the models in `.env` (`LLM_BASE_URL`, `LLM_API_KEY`, `EMBEDDING_MODEL_ID`, `GENERATION_MODEL_ID`) and the knowledge base indexed. The minimum similarity is in the code (0.20, calibrated; `RAG_MIN_SCORE` overrides it). The model service also limits the requests per minute: beyond it the answer is a 503. The automatic tests use a made-up model server; what the real models answered is in [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).
+
+**Docker:** `data/` is copied into the image (it is not mounted like `services/api`), and the image also needs the new `qdrant-client`. **An image built before this change makes the API fail to start**: rebuild with `docker compose up -d --build api worker qdrant`.
 
 ## Running locally
 
