@@ -9,6 +9,7 @@ import logging
 import unicodedata
 
 from .contracts import InventoryQuery, InventoryResult, Product
+from .tickets import _as_data
 from .timeout import ToolTimeout, within
 
 logger = logging.getLogger(__name__)
@@ -45,10 +46,16 @@ def _read(query: InventoryQuery) -> InventoryResult:
     return InventoryResult(outcome="found" if products else "not_found", products=products[:10])
 
 
+def _cleaned(result: InventoryResult) -> InventoryResult:
+    """Name and SKU are written by people and end up in the answer: they are data, as the free text of a ticket is."""
+    products = [product.model_copy(update={"name": _as_data(product.name), "sku": _as_data(product.sku)}) for product in result.products]
+    return result.model_copy(update={"products": products})
+
+
 def lookup_stock(query: InventoryQuery, timeout: float = INVENTORY_TIMEOUT_SECONDS) -> InventoryResult:
     """Never raises: a failure or a timeout is an outcome, so the graph can take its fallback."""
     try:
-        return within(timeout, lambda: _read(query))
+        return _cleaned(within(timeout, lambda: _read(query)))
     except ToolTimeout:
         logger.error("Inventory tool: the inventory manager did not answer in %s s", timeout)
         return InventoryResult(outcome="timeout")
