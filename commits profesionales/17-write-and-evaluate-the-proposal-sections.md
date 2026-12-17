@@ -48,8 +48,8 @@ Verification
 - New tests: 48 in the API, 55 in tests/pipelines (rules, writers and
   evaluators, with compliance failures anchored to briefing rules) and 12 in the
   backoffice
-- API tests: 1517 passed, 7 expected failures. The 7 slow Prefect test files,
-  untouched by this change, were not run again
+- API tests: 1517 passed, 7 expected failures; the 7 slow Prefect test files,
+  run one by one: 98 passed
 - The 48 API tests of this part also pass on a local PostgreSQL 16
 - tests/pipelines with the root environment: 324 passed, 1 skipped
 - Backoffice: 1001 Jest tests, type check and production build pass
