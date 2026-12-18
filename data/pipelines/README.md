@@ -22,6 +22,10 @@ It reads `telemetry_events` (read-only) and writes `reporting.weekly_office_prog
 
 To run it on a schedule (Monday 05:00 UTC, correction on Thursday), keep the credentials in Prefect `Secret` blocks and get alerts, see [`deploy.py`](./deploy.py) and the section *En producción* of [`weekly_office_performance/README.md`](./weekly_office_performance/README.md). All of it is optional.
 
+## `rfp_intake` (reception and routing of RFPs)
+
+LangGraph pipeline that receives an RFP in PDF, decides whether it is one and routes it to the departments it needs. Details in [`rfp_intake/README.md`](./rfp_intake/README.md).
+
 ## Knowledge base (RAG): `rag.py` and `rag_eval.py`
 
 `rag.py` answers a salesperson's question: `retrieve()`, `generate_answer()` and `query()`. `rag_eval.py` measures Recall@3 ([how](../eval/README.md)). Design, results and known limits: [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).

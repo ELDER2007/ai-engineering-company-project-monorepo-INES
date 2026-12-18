@@ -18,6 +18,8 @@ COPY --from=data pipelines /app/data/pipelines
 COPY --from=data process /app/data/process
 COPY api/requirements.txt .
 RUN uv pip install --system --no-cache -r requirements.txt
+# The readability scores of the RFP intake need this nltk data at run time; the container cannot be relied on to download it.
+RUN python -m nltk.downloader -q -d /usr/local/share/nltk_data punkt_tab
 
 COPY api .
 # The Celery application (DEV-55). The worker and Flower run from /app (`celery -A services.celery_app ...`), the API imports it as services.celery_app.

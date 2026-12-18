@@ -2,6 +2,14 @@
 
 # Tech Context — Nexova
 
+## Añadido el 2026-12-09: recepción de RFPs
+
+- Dependencias nuevas en `services/api`: `langgraph`, `markitdown[pdf]`, `py-readability-metrics` (necesita los datos `punkt_tab` de nltk).
+- El proyecto `uv` de la raíz tiene `pydantic` en su grupo de desarrollo para ejecutar las pruebas de RFP de `tests/pipelines/`.
+- El grafo y las tablas viven en `data/pipelines/rfp_intake/`; `services/api/rfp/` solo es HTTP. Las tablas usan la base del inventario (`DATABASE_URL`) con metadatos propios.
+- El análisis corre como tarea en segundo plano del proceso de la API (sin Celery ni Redis).
+- Modelo: `LLM_BASE_URL`, `LLM_API_KEY`, `GENERATION_MODEL_ID`.
+
 ## Añadido el 2026-11-28: Qdrant para la base de conocimiento (RAG)
 
 Servicio `qdrant` en `docker-compose.yml` (imagen `qdrant/qdrant:v1.20.2`, misma versión menor que `qdrant-client`), con autorización explícita del desarrollador. Sin contraseña: publicado solo en `127.0.0.1:6333`, datos en el volumen `qdrant-data`, telemetría desactivada. La API recibe `QDRANT_URL` y no depende de él para arrancar. Detalles: [`services/README.es.md`](../services/README.es.md). Modelos de embeddings y de generación: los de 4Geeks, como dos IDs separados, por una API compatible con OpenAI en `https://llm.4geeks.ai/v1` (límite observado: 40 peticiones por minuto). IDs, dimensión (1024) y umbral (0.20): [`docs/rag/rag-design.es.md`](../docs/rag/rag-design.es.md).

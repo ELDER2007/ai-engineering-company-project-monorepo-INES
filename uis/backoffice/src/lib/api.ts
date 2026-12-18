@@ -110,6 +110,18 @@ export async function jsonRequest<T>(path: string, init: RequestInit = {}): Prom
   return response.json();
 }
 
+/**
+ * A multipart call to a protected route (a file upload). The browser sets the Content-Type with its boundary,
+ * which is why this cannot go through jsonRequest.
+ */
+export async function formRequest<T>(path: string, body: FormData): Promise<T> {
+  const response = await apiFetch(path, { method: "POST", body });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return response.json();
+}
+
 export async function login(email: string, password: string): Promise<void> {
   // The telemetry of the login is here, in the one function every login goes through (the form, and the sign-up's automatic one),
   // not on each page. The reason of a failure comes from the HTTP status: what was typed (email, password) never reaches an event.

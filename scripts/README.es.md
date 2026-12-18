@@ -77,6 +77,16 @@ Cada noche: exporta a un CSV la telemetría del día UTC anterior, lanza el pipe
 - **Código de salida**: `0` hecho o saltado (ya estaba hecho / hay otra ejecución en marcha), `1` falló, `2` mal uso, `130` interrumpido.
 - **Privacidad**: el CSV es telemetría; `data/raw/telemetry_*.csv` está ignorado por git. Las credenciales que traiga un error nunca llegan a la tabla ni al log.
 
+### `rfp_intake.py` — ayudas de la recepción de RFPs
+
+Ayudas de línea de comandos de [`data/pipelines/rfp_intake`](../data/pipelines/rfp_intake/README.es.md); no son una API. Desde la raíz del repositorio:
+
+```bash
+uv run --project services/api python scripts/rfp_intake.py setup                  # una vez: datos de nltk de las puntuaciones
+uv run --project services/api --env-file services/api/.env python scripts/rfp_intake.py smoke rfp.pdf   # analiza un PDF, sin base de datos; gasta peticiones al modelo
+uv run --project services/api python scripts/rfp_intake.py reprocess <ticket_id>  # vuelve a analizar un ticket guardado
+```
+
 ## Códigos de salida
 
 `0` = funcionó. `1` = falló (entrada ausente o ilegible, datos dañados); `2` = uso incorrecto de la línea de comandos (`analyze.py`). El mensaje va a stderr. Un script nunca termina con `0` después de fallar.

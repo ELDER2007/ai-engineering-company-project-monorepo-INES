@@ -10,6 +10,7 @@ import {
   Boxes,
   ClipboardList,
   FileBarChart,
+  FileText,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -36,6 +37,9 @@ const navItems = [
   { href: "/account/change-password", label: "Cambiar contraseña", icon: KeyRound, end: false },
 ];
 
+// Only for admins and managers: the API answers 403 to anybody else.
+const staffNavItems = [{ href: "/rfp", label: "RFPs de clientes", icon: FileText, end: false }];
+
 // Only for admins: GET /telemetry/report reads everybody's telemetry and answers 403 to anybody else.
 const adminNavItems = [{ href: "/system-health", label: "Salud del sistema", icon: Activity, end: true }];
 
@@ -53,7 +57,11 @@ export default function Layout({ children }: { children: ReactNode }) {
         </p>
         <p className="px-2 text-xs uppercase tracking-widest text-slate-400">Backoffice</p>
         <nav className="mt-8 space-y-1" aria-label="Navegación principal">
-          {[...navItems, ...(user?.role === "admin" ? adminNavItems : [])].map(({ href, label, icon: Icon, end, exclude }: NavItem) => {
+          {[
+            ...navItems,
+            ...(user?.role === "admin" || user?.role === "manager" ? staffNavItems : []),
+            ...(user?.role === "admin" ? adminNavItems : []),
+          ].map(({ href, label, icon: Icon, end, exclude }: NavItem) => {
             const isActive =
               !(exclude && pathname.startsWith(exclude)) &&
               (end ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
