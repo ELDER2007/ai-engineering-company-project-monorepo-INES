@@ -25,3 +25,7 @@ To run it on a schedule (Monday 05:00 UTC, correction on Thursday), keep the cre
 ## `rfp_intake` (reception and routing of RFPs)
 
 LangGraph pipeline that receives an RFP in PDF, decides whether it is one and routes it to the departments it needs. Details in [`rfp_intake/README.md`](./rfp_intake/README.md).
+
+## Knowledge base (RAG): `rag.py` and `rag_eval.py`
+
+`rag.py` answers a salesperson's question: `retrieve()`, `generate_answer()` and `query()`. `rag_eval.py` measures Recall@3 ([how](../eval/README.md)). Design, results and known limits: [`docs/rag/rag-design.md`](../../docs/rag/rag-design.md).

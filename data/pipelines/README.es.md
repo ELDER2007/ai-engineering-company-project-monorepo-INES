@@ -23,3 +23,7 @@ Lee `telemetry_events` (solo lectura) y escribe `reporting.weekly_office_program
 ## `rfp_intake` (recepción y enrutamiento de RFPs)
 
 Pipeline LangGraph que recibe una RFP en PDF, decide si lo es y la reparte entre los departamentos que necesita. Detalles en [`rfp_intake/README.es.md`](./rfp_intake/README.es.md).
+
+## Base de conocimiento (RAG): `rag.py` y `rag_eval.py`
+
+`rag.py` responde la pregunta de un vendedor: `retrieve()`, `generate_answer()` y `query()`. `rag_eval.py` mide Recall@3 ([cómo](../eval/README.es.md)). Diseño, resultados y límites conocidos: [`docs/rag/rag-design.es.md`](../../docs/rag/rag-design.es.md).

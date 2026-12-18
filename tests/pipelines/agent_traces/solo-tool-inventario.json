@@ -1,0 +1,81 @@
+{
+  "case": "solo-tool-inventario",
+  "fingerprint": "356d2791abcb7fac",
+  "run_id": "ca350c6eaa6f4240a8227edbeee62908",
+  "started_at": "2026-12-07T02:10:17.276117+00:00",
+  "resumed_at": [],
+  "question": "¿Tenemos stock de portátiles en Miami?",
+  "steps": [
+    {
+      "order": 1,
+      "node": "receive_question",
+      "seconds": 0.002,
+      "produced": {
+        "question": "¿Tenemos stock de portátiles en Miami?"
+      },
+      "error": null
+    },
+    {
+      "order": 2,
+      "node": "choose_sources",
+      "seconds": 0.003,
+      "produced": {
+        "sources": [
+          "inventory"
+        ],
+        "requests": {
+          "inventory": {
+            "terms": [
+              "portatiles"
+            ],
+            "office": "Miami"
+          }
+        },
+        "reasons": [
+          "pregunta por stock o inventario"
+        ]
+      },
+      "error": null
+    },
+    {
+      "order": 3,
+      "node": "lookup_inventory",
+      "seconds": 0.489,
+      "produced": {
+        "inventory": {
+          "outcome": "found",
+          "products": [
+            {
+              "name": "Portátil 14\" Business",
+              "sku": "NXV-IT-002",
+              "office": "Miami",
+              "current_stock": 5,
+              "minimum_stock": 2
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "order": 4,
+      "node": "compose_answer",
+      "seconds": 0.003,
+      "produced": {
+        "answer": "Según el gestor de inventario:\n- Portátil 14\" Business (NXV-IT-002, Miami): 5 en stock (mínimo 2)"
+      },
+      "error": null
+    }
+  ],
+  "status": "answered",
+  "answer": "Según el gestor de inventario:\n- Portátil 14\" Business (NXV-IT-002, Miami): 5 en stock (mínimo 2)",
+  "error": null,
+  "settings": {
+    "min_score": 0.2,
+    "embedding_model": "madrid-spain/openrouter/perplexity/pplx-embed-v1-0.6b",
+    "generation_model": "madrid-spain/openrouter/deepseek/deepseek-v4-flash"
+  },
+  "sources_used": [
+    "inventory"
+  ]
+}

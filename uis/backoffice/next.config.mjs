@@ -42,6 +42,8 @@ const nextConfig = {
       { source: "/api/reporting/:path*", destination: `${API}/reporting/:path*` },
       // The RFP tickets (the /rfp pages of the app) are /rfp/* on the API: same kind of prefix.
       { source: "/api/rfp/:path*", destination: `${API}/rfp/:path*` },
+      // The assistant of the sales team (the /knowledge page of the app) asks POST /knowledge/query on the API through the same kind of prefix.
+      { source: "/api/knowledge/:path*", destination: `${API}/knowledge/:path*` },
       { source: "/api/:path*", destination: `${API}/api/:path*` },
       { source: "/auth/:path*", destination: `${API}/auth/:path*` },
       { source: "/users", destination: `${API}/users`, missing: notAPage },

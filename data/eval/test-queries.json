@@ -1,0 +1,18 @@
+{
+  "company": "nexova",
+  "description": "Test questions of Nexova's knowledge base for Recall@3. Written from the four documents of docs/company-knowledge-base/ before any embedding model was chosen. expected_text is copied from the document: the chunk that holds it is the correct one. Format: data/eval/README.md.",
+  "queries": [
+    {"id": "q01", "question": "¿Cuántos agentes tiene como mínimo un equipo de soporte que se pueda contratar?", "source_document": "service-lines", "expected_text": "Tamaño mínimo de equipo contratable: 5 agentes", "objection": false},
+    {"id": "q02", "question": "¿La formación se puede hacer online y cuántas semanas duran los cursos?", "source_document": "service-lines", "expected_text": "modalidad presencial, virtual o híbrida", "objection": false},
+    {"id": "q03", "question": "¿Cuánto cuesta un programa de formación de 8 semanas?", "source_document": "pricing-model", "expected_text": "Programa de 8 semanas: desde 6.200 USD", "objection": false},
+    {"id": "q04", "question": "¿Cuánto se paga al mes por cada persona de atención al cliente?", "source_document": "pricing-model", "expected_text": "Tarifa mensual por agente: entre 1.800 y 2.400 USD", "objection": false},
+    {"id": "q05", "question": "¿En qué momentos se factura una búsqueda de un directivo?", "source_document": "pricing-model", "expected_text": "Se factura en tres momentos: 30% al iniciar la búsqueda", "objection": false},
+    {"id": "q06", "question": "¿Cuánto se tarda en encontrar un gerente?", "source_document": "hiring-process-sla", "expected_text": "Perfil gerencial (director, gerente): 6 semanas promedio", "objection": false},
+    {"id": "q07", "question": "¿Qué se hace si pasa un mes de una búsqueda de un ejecutivo y no hay ningún candidato válido?", "source_document": "hiring-process-sla", "expected_text": "debe escalar el caso a Javier Almeida", "objection": false},
+    {"id": "q08", "question": "¿Podéis asegurar el plazo si el puesto exige vivir en una ciudad muy concreta?", "source_document": "hiring-process-sla", "expected_text": "requisitos de ubicación geográfica muy restrictivos", "objection": false},
+    {"id": "q09", "question": "¿Qué pasa si la terna no me convence?", "source_document": "objection-handling", "expected_text": "ronda adicional de búsqueda sin costo", "objection": true},
+    {"id": "q10", "question": "22% me parece caro comparado con otras firmas.", "source_document": "objection-handling", "expected_text": "No se debe ofrecer un descuento sobre el 22% sin aprobación de Marcos Ibáñez", "objection": true},
+    {"id": "q11", "question": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?", "source_document": "objection-handling", "expected_text": "no es negociable para nuevos clientes", "objection": true},
+    {"id": "q12", "question": "¿Trabajan con empresas de mi mismo sector que sean competencia directa?", "source_document": "objection-handling", "expected_text": "se debe comunicar con transparencia, nunca ocultarlo", "objection": true}
+  ]
+}

@@ -51,3 +51,6 @@ data/eval/run_*.json
 
 # PDFs uploaded to the RFP intake: runtime artefacts with client data
 data/raw/rfp_intake/
+
+# Traces of the support agent (they hold the questions asked)
+services/api/support_agent/traces/
